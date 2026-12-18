@@ -56,10 +56,28 @@ Teachers choose the destination and switch voice notes, screen clips and point a
 
 Voice notes and screen clips are stored in the `quickclip_audio` and `quickclip_clips` file areas of the assignment. Students can only open them once their feedback has been released. Deleting an assignment deletes its QuickClip feedback, usage records, assignment snippets and files.
 
+Voice notes are checked when feedback is saved. A file is only kept when its first bytes show a WebM, Ogg, MP3, MP4/M4A or WAV recording with a matching MIME type, and when the length in its container does not exceed the site limit. The grader is told which files were not kept.
+
+## Snippet placeholders
+
+Snippets can use `{{firstname}}`, `{{lastname}}`, `{{fullname}}`, `{{grade}}`, `{{maxgrade}}`, `{{attemptnumber}}` and `{{criterion_name}}`. The last one is the name of the rubric or marking guide criterion the snippet is linked to. Values are escaped before they are inserted. When feedback is saved, the category and point adjustment of each snippet are stored with it, so later changes to the library never change feedback a student has already received.
+
+## Privacy
+
+QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, screen clips and snippet usage of a student are exported and deleted with the student's assignment data. A grader's personal snippets are exported and deleted with their user data. Shared snippets a grader wrote and the snippets they inserted are exported; on deletion the shared snippets stay for the marking team without the author's name, and usage records lose the grader.
+
+## Events
+
+| Event | When |
+| :--- | :--- |
+| `\assignfeedback_quickclip\event\feedback_saved` | QuickClip feedback was saved for a student. |
+| `\assignfeedback_quickclip\event\snippet_created` | A snippet was added to a library. |
+| `\assignfeedback_quickclip\event\snippet_updated` | A snippet was changed. |
+| `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
+
 ## Roadmap
 
-* Snippet library service with placeholder filling, scope permissions and usage tracking
-* Privacy API, events, backup and restore
+* Backup and restore of assignment snippets, feedback, usage and files
 * Web services for the grading drawer and class insights, Moodle app support
 * Keyboard-driven grading drawer with fuzzy search, pinned snippets, voice recorder with live waveform and screen clip annotation
 * Class insights with a draft announcement for the course forum
