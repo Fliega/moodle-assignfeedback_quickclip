@@ -23,6 +23,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use assignfeedback_quickclip\bank\analytics_engine;
+use assignfeedback_quickclip\bank\snippet_manager;
+use assignfeedback_quickclip\event\feedback_saved;
+use assignfeedback_quickclip\media\audio_processor;
+
 /**
  * Snippet, voice note and screen clip feedback for assignments.
  *
@@ -446,7 +451,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
      * @return bool
      */
     public function save(stdClass $grade, stdClass $data) {
-        global $DB;
+        global $DB, $USER;
 
         $gradeid = (int)$grade->id;
         $context = $this->assignment->get_context();
@@ -473,8 +478,16 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             );
         }
 
-        $hasaudio = $this->count_files($gradeid, self::FILEAREA_AUDIO) > 0;
+        $audio = audio_processor::process_area($context, $gradeid, $values->audioduration, $this->get_max_duration());
+        $this->notify_rejected_audio($audio->rejected);
+
         $feedback = $this->get_feedback($gradeid);
+        $available = snippet_manager::get_available_snippets($context, (int)$USER->id);
+        $snippets = snippet_manager::freeze_references(
+            $values->snippets,
+            $this->decode_snippets($feedback->snippetsjson ?? null),
+            $available
+        );
         $now = time();
 
         $record = $feedback ?? (object)[
@@ -484,17 +497,64 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         ];
         $record->renderedhtml = $values->renderedhtml;
         $record->renderedformat = $values->renderedformat;
-        $record->snippetsjson = json_encode($values->snippets);
+        $record->snippetsjson = json_encode($snippets);
         if ($values->transcript !== null) {
             $record->transcript = $values->transcript;
         }
-        $record->audioduration = $hasaudio ? min($values->audioduration, $this->get_max_duration()) : 0;
+        $record->audioduration = $audio->duration;
         $record->timemodified = $now;
 
-        if (!empty($record->id)) {
-            return $DB->update_record('assignfeedback_quickclip_grade', $record);
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            if (!empty($record->id)) {
+                $DB->update_record('assignfeedback_quickclip_grade', $record);
+            } else {
+                $record->id = $DB->insert_record('assignfeedback_quickclip_grade', $record);
+            }
+            if (analytics_engine::is_enabled()) {
+                snippet_manager::record_usage(
+                    (int)$record->assignment,
+                    (int)$grade->userid,
+                    (int)$USER->id,
+                    array_column($snippets, 'id'),
+                    $available
+                );
+            }
+            $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            if (!$transaction->is_disposed()) {
+                $transaction->rollback($e);
+            }
+            throw $e;
         }
-        return $DB->insert_record('assignfeedback_quickclip_grade', $record) > 0;
+
+        feedback_saved::create_from_feedback($this->assignment, $record, $grade, [
+            'snippets' => count($snippets),
+            'voice' => $this->count_files($gradeid, self::FILEAREA_AUDIO) > 0,
+            'clips' => $this->count_files($gradeid, self::FILEAREA_CLIPS),
+        ])->trigger();
+
+        return true;
+    }
+
+    /**
+     * Tells the grader which voice notes were not kept.
+     *
+     * @param array $rejected File name => audio_processor::REJECT_* reason.
+     * @return void
+     */
+    protected function notify_rejected_audio(array $rejected): void {
+        foreach ($rejected as $filename => $reason) {
+            if ($reason === audio_processor::REJECT_LENGTH) {
+                $message = get_string('audioremovedlength', self::COMPONENT, (object)[
+                    'name' => $filename,
+                    'max' => self::format_duration($this->get_max_duration()),
+                ]);
+            } else {
+                $message = get_string('audioremovedtype', self::COMPONENT, $filename);
+            }
+            \core\notification::warning(s($message));
+        }
     }
 
     /**
@@ -814,7 +874,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
 
         $DB->delete_records('assignfeedback_quickclip_usage', ['assignment' => $assignmentid]);
         $DB->delete_records('assignfeedback_quickclip_grade', ['assignment' => $assignmentid]);
-        $DB->delete_records('assignfeedback_quickclip_bank', ['scope' => 'assign', 'contextid' => $context->id]);
+        snippet_manager::delete_context_snippets($context);
 
         $fs = get_file_storage();
         $fs->delete_area_files($context->id, self::COMPONENT, self::FILEAREA_AUDIO);
