@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          release=$(sed -n "s/^\$plugin->release = '\(.*\)';/\1/p" version.php)
+          component=$(sed -n "s/^\$plugin->component = '\(.*\)';/\1/p" version.php)
+          if [ -z "$release" ] || [ -z "$component" ]; then
+            echo "Could not read release or component from version.php" >&2
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "component=$component" >> "$GITHUB_OUTPUT"
+          echo "plugin=${component#*_}" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$release" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build installable zip
+        if: steps.version.outputs.exists == 'false'
+        env:
+          PLUGIN: ${{ steps.version.outputs.plugin }}
+          COMPONENT: ${{ steps.version.outputs.component }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          mkdir -p dist
+          git archive --format=zip --prefix="$PLUGIN/" -o "dist/$COMPONENT-v$RELEASE.zip" HEAD
+
+      - name: Extract release notes
+        if: steps.version.outputs.exists == 'false'
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          awk -v ver="$RELEASE" '
+            $0 == "## " ver { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > dist/notes.md
+          if [ ! -s dist/notes.md ]; then
+            echo "Release $RELEASE." > dist/notes.md
+          fi
+
+      - name: Tag and publish release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          COMPONENT: ${{ steps.version.outputs.component }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          git config user.name "Fliega"
+          git config user.email "369595715+Fliega@users.noreply.github.com"
+          tag="v$RELEASE"
+          git tag -a "$tag" -m "Release $RELEASE"
+          git push origin "$tag"
+          prerelease=""
+          if grep -q "MATURITY_ALPHA\|MATURITY_BETA" version.php; then
+            prerelease="--prerelease"
+          fi
+          gh release create "$tag" "dist/$COMPONENT-v$RELEASE.zip" --title "$tag" --notes-file dist/notes.md $prerelease
