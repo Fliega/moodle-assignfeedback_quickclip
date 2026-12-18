@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in QuickClip does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open an assignment with QuickClip enabled
+        2. Go to the grader
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: QuickClip version
+      description: Shown under Site administration > Plugins > Plugins overview.
+    validations:
+      required: true
+  - type: input
+    id: moodle
+    attributes:
+      label: Moodle version
+      placeholder: e.g. 5.3 (Build 20261013)
+    validations:
+      required: true
+  - type: input
+    id: php
+    attributes:
+      label: PHP version and database
+      placeholder: e.g. PHP 8.3, PostgreSQL 17
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      description: Voice notes and screen clips depend on the browser. Please include its version.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or debugging output
+      render: text

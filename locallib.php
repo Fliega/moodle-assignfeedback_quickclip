@@ -1,0 +1,837 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * QuickClip assignment feedback plugin class.
+ *
+ * @package    assignfeedback_quickclip
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Snippet, voice note and screen clip feedback for assignments.
+ *
+ * @package    assignfeedback_quickclip
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class assign_feedback_quickclip extends assign_feedback_plugin {
+    /** @var string Plugin component name. */
+    public const COMPONENT = 'assignfeedback_quickclip';
+
+    /** @var string File area for voice notes. */
+    public const FILEAREA_AUDIO = 'quickclip_audio';
+
+    /** @var string File area for annotated screen clips. */
+    public const FILEAREA_CLIPS = 'quickclip_clips';
+
+    /** @var string[] Allowed snippet categories, in display order. */
+    public const CATEGORIES = ['strength', 'improve', 'critical', 'resource'];
+
+    /** @var int Largest number of snippet references stored for one submission. */
+    public const MAX_SNIPPETS = 100;
+
+    /** @var int Largest transcript length in characters. */
+    public const MAX_TRANSCRIPT = 20000;
+
+    /** @var int Largest accepted size of the hidden payload field in bytes. */
+    public const MAX_PAYLOAD = 65536;
+
+    /** @var string Form element prefix shared by every QuickClip field. */
+    public const PREFIX = 'assignfeedbackquickclip';
+
+    /**
+     * Returns the localised plugin name.
+     *
+     * @return string
+     */
+    public function get_name() {
+        return get_string('pluginname', self::COMPONENT);
+    }
+
+    /**
+     * Loads the QuickClip feedback record of one grade.
+     *
+     * @param int $gradeid assign_grades.id
+     * @return stdClass|null
+     */
+    public function get_feedback(int $gradeid): ?stdClass {
+        global $DB;
+
+        if ($gradeid <= 0) {
+            return null;
+        }
+        $record = $DB->get_record('assignfeedback_quickclip_grade', ['grade' => $gradeid]);
+        return $record ?: null;
+    }
+
+    /**
+     * Adds the per-assignment QuickClip options to the assignment settings form.
+     *
+     * @param MoodleQuickForm $mform Assignment settings form.
+     * @return void
+     */
+    public function get_settings(MoodleQuickForm $mform) {
+        $enabled = self::COMPONENT . '_enabled';
+
+        $name = self::COMPONENT . '_destination';
+        $mform->addElement('select', $name, get_string('destination', self::COMPONENT), [
+            'card' => get_string('destinationcard', self::COMPONENT),
+            'comments' => get_string('destinationcomments', self::COMPONENT),
+        ]);
+        $mform->addHelpButton($name, 'destination', self::COMPONENT);
+        $mform->setDefault($name, $this->get_setting_or_default('destination'));
+        $mform->hideIf($name, $enabled, 'notchecked');
+
+        $toggles = [
+            'voice' => 'allowvoice',
+            'clips' => 'allowclips',
+            'deltas' => 'allowdeltas',
+        ];
+        foreach ($toggles as $setting => $sitesetting) {
+            if (!get_config(self::COMPONENT, $sitesetting)) {
+                continue;
+            }
+            $name = self::COMPONENT . '_' . $setting;
+            $mform->addElement('selectyesno', $name, get_string('enable' . $setting, self::COMPONENT));
+            $mform->addHelpButton($name, 'enable' . $setting, self::COMPONENT);
+            $mform->setDefault($name, $this->get_setting_or_default($setting));
+            $mform->hideIf($name, $enabled, 'notchecked');
+        }
+    }
+
+    /**
+     * Stores the per-assignment QuickClip options.
+     *
+     * @param stdClass $data Assignment settings form data.
+     * @return bool
+     */
+    public function save_settings(stdClass $data) {
+        $destination = $data->{self::COMPONENT . '_destination'} ?? 'card';
+        $this->set_config('destination', $destination === 'comments' ? 'comments' : 'card');
+
+        foreach (['voice', 'clips', 'deltas'] as $setting) {
+            $field = self::COMPONENT . '_' . $setting;
+            $value = property_exists($data, $field) ? (int)!empty($data->$field) : (int)$this->get_setting_or_default($setting);
+            $this->set_config($setting, $value);
+        }
+        return true;
+    }
+
+    /**
+     * Returns the plugin settings for external functions and the mobile app.
+     *
+     * @return array
+     */
+    public function get_config_for_external() {
+        return [
+            'destination' => $this->get_setting_or_default('destination'),
+            'voice' => (int)$this->is_voice_enabled(),
+            'clips' => (int)$this->is_clips_enabled(),
+            'deltas' => (int)$this->are_deltas_enabled(),
+            'maxduration' => $this->get_max_duration(),
+        ];
+    }
+
+    /**
+     * Whether voice notes can be recorded in this assignment.
+     *
+     * @return bool
+     */
+    public function is_voice_enabled(): bool {
+        return get_config(self::COMPONENT, 'allowvoice') && $this->get_setting_or_default('voice');
+    }
+
+    /**
+     * Whether screen clips can be attached in this assignment.
+     *
+     * @return bool
+     */
+    public function is_clips_enabled(): bool {
+        return get_config(self::COMPONENT, 'allowclips') && $this->get_setting_or_default('clips');
+    }
+
+    /**
+     * Whether snippet point deltas may adjust the grade in this assignment.
+     *
+     * @return bool
+     */
+    public function are_deltas_enabled(): bool {
+        return get_config(self::COMPONENT, 'allowdeltas') && $this->get_setting_or_default('deltas');
+    }
+
+    /**
+     * Longest voice note in seconds, as set by the site administrator.
+     *
+     * @return int
+     */
+    public function get_max_duration(): int {
+        $seconds = (int)get_config(self::COMPONENT, 'maxduration');
+        return $seconds > 0 ? $seconds : 90;
+    }
+
+    /**
+     * Returns an assignment setting, falling back to the site default when it was never saved.
+     *
+     * @param string $name destination, voice, clips or deltas.
+     * @return string|int
+     */
+    protected function get_setting_or_default(string $name) {
+        $value = $this->get_config($name);
+        if ($value !== false && $value !== null) {
+            return $value;
+        }
+        if ($name === 'destination') {
+            return get_config(self::COMPONENT, 'destination') ?: 'card';
+        }
+        // Voice notes and screen clips are on unless switched off, point deltas are opt-in.
+        return $name === 'deltas' ? 0 : 1;
+    }
+
+    /**
+     * File manager options for the voice note area.
+     *
+     * @return array
+     */
+    protected function get_audio_options(): array {
+        return [
+            'subdirs' => 0,
+            'maxfiles' => 1,
+            'maxbytes' => $this->get_max_bytes(),
+            'accepted_types' => ['web_audio', '.webm', '.ogg', '.mp3', '.m4a', '.wav'],
+            'return_types' => FILE_INTERNAL,
+        ];
+    }
+
+    /**
+     * File manager options for the screen clip area.
+     *
+     * @return array
+     */
+    protected function get_clip_options(): array {
+        $maxclips = (int)get_config(self::COMPONENT, 'maxclips');
+        return [
+            'subdirs' => 0,
+            'maxfiles' => $maxclips > 0 ? $maxclips : 5,
+            'maxbytes' => $this->get_max_bytes(),
+            'accepted_types' => ['.png', '.jpg', '.jpeg', '.webp'],
+            'return_types' => FILE_INTERNAL,
+        ];
+    }
+
+    /**
+     * Upload size limit inherited from the course and site.
+     *
+     * @return int
+     */
+    protected function get_max_bytes(): int {
+        global $CFG;
+
+        $course = $this->assignment->get_course();
+        return (int)get_user_max_upload_file_size($this->assignment->get_context(), $CFG->maxbytes, $course->maxbytes);
+    }
+
+    /**
+     * Editor options for the feedback note.
+     *
+     * @return array
+     */
+    protected function get_editor_options(): array {
+        return [
+            'maxfiles' => 0,
+            'noclean' => false,
+            'context' => $this->assignment->get_context(),
+        ];
+    }
+
+    /**
+     * Adds the QuickClip fields to the grading form.
+     *
+     * @param stdClass|null $grade Grade record, null before the first grade exists.
+     * @param MoodleQuickForm $mform Grading form.
+     * @param stdClass $data Form data.
+     * @param int $userid Student being graded.
+     * @return bool
+     */
+    public function get_form_elements_for_user($grade, MoodleQuickForm $mform, stdClass $data, $userid) {
+        $gradeid = $grade ? (int)$grade->id : 0;
+        $feedback = $this->get_feedback($gradeid);
+        $this->prepare_form_data($data, $feedback, $gradeid);
+
+        $mform->addElement('html', html_writer::start_div('qclip-form', [
+            'data-region' => 'assignfeedback_quickclip',
+            'data-userid' => (int)$userid,
+            'data-gradeid' => $gradeid,
+            'data-destination' => $this->get_setting_or_default('destination'),
+            'data-maxduration' => $this->get_max_duration(),
+        ]));
+
+        $mform->addElement(
+            'editor',
+            self::PREFIX . '_editor',
+            get_string('feedbacknote', self::COMPONENT),
+            null,
+            $this->get_editor_options()
+        );
+        $mform->addHelpButton(self::PREFIX . '_editor', 'feedbacknote', self::COMPONENT);
+
+        if ($this->is_voice_enabled()) {
+            $mform->addElement(
+                'filemanager',
+                self::PREFIX . '_audio_filemanager',
+                get_string('voicenote', self::COMPONENT),
+                null,
+                $this->get_audio_options()
+            );
+            $mform->addHelpButton(self::PREFIX . '_audio_filemanager', 'voicenote', self::COMPONENT);
+            $mform->addElement(
+                'textarea',
+                self::PREFIX . '_transcript',
+                get_string('transcript', self::COMPONENT),
+                ['rows' => 3, 'class' => 'qclip-transcript']
+            );
+            $mform->setType(self::PREFIX . '_transcript', PARAM_TEXT);
+        }
+
+        if ($this->is_clips_enabled()) {
+            $mform->addElement(
+                'filemanager',
+                self::PREFIX . '_clips_filemanager',
+                get_string('screenclips', self::COMPONENT),
+                null,
+                $this->get_clip_options()
+            );
+            $mform->addHelpButton(self::PREFIX . '_clips_filemanager', 'screenclips', self::COMPONENT);
+        }
+
+        $mform->addElement('hidden', self::PREFIX . '_payload');
+        $mform->setType(self::PREFIX . '_payload', PARAM_RAW);
+        $mform->addElement('html', html_writer::end_div());
+
+        return true;
+    }
+
+    /**
+     * Fills the grading form data with stored feedback and draft file areas.
+     *
+     * Values already present in $data, for example after a failed validation, are kept.
+     *
+     * @param stdClass $data Form data, changed in place.
+     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @param int $gradeid assign_grades.id or 0.
+     * @return void
+     */
+    protected function prepare_form_data(stdClass $data, ?stdClass $feedback, int $gradeid): void {
+        $context = $this->assignment->get_context();
+
+        if (empty($data->{self::PREFIX . '_editor'}['text'])) {
+            $data->{self::PREFIX} = $feedback->renderedhtml ?? '';
+            $data->{self::PREFIX . 'format'} = $feedback->renderedformat ?? FORMAT_HTML;
+            file_prepare_standard_editor($data, self::PREFIX, $this->get_editor_options(), $context);
+        }
+        if (!isset($data->{self::PREFIX . '_transcript'})) {
+            $data->{self::PREFIX . '_transcript'} = $feedback->transcript ?? '';
+        }
+        if (!isset($data->{self::PREFIX . '_payload'})) {
+            $data->{self::PREFIX . '_payload'} = json_encode([
+                'snippets' => $this->decode_snippets($feedback->snippetsjson ?? null),
+                'audioduration' => (int)($feedback->audioduration ?? 0),
+            ]);
+        }
+
+        if ($this->is_voice_enabled()) {
+            file_prepare_standard_filemanager(
+                $data,
+                self::PREFIX . '_audio',
+                $this->get_audio_options(),
+                $context,
+                self::COMPONENT,
+                self::FILEAREA_AUDIO,
+                $gradeid
+            );
+        }
+        if ($this->is_clips_enabled()) {
+            file_prepare_standard_filemanager(
+                $data,
+                self::PREFIX . '_clips',
+                $this->get_clip_options(),
+                $context,
+                self::COMPONENT,
+                self::FILEAREA_CLIPS,
+                $gradeid
+            );
+        }
+    }
+
+    /**
+     * Whether the grader changed any QuickClip field.
+     *
+     * @param stdClass $grade Grade record.
+     * @param stdClass $data Grading form data.
+     * @return bool
+     */
+    public function is_feedback_modified(stdClass $grade, stdClass $data) {
+        $feedback = $this->get_feedback((int)$grade->id);
+        $values = $this->extract_values($data);
+
+        if (trim((string)($feedback->renderedhtml ?? '')) !== trim($values->renderedhtml)) {
+            return true;
+        }
+        if ($values->transcript !== null && (string)($feedback->transcript ?? '') !== $values->transcript) {
+            return true;
+        }
+        if ($this->decode_snippets($feedback->snippetsjson ?? null) != $values->snippets) {
+            return true;
+        }
+
+        $areas = [
+            self::FILEAREA_AUDIO => self::PREFIX . '_audio_filemanager',
+            self::FILEAREA_CLIPS => self::PREFIX . '_clips_filemanager',
+        ];
+        foreach ($areas as $filearea => $field) {
+            if (isset($data->$field) && $this->draft_differs((int)$data->$field, $filearea, (int)$grade->id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Compares a draft area with the stored files of one grade.
+     *
+     * @param int $draftitemid Draft item id from the form.
+     * @param string $filearea QuickClip file area.
+     * @param int $gradeid assign_grades.id
+     * @return bool True when files were added, removed or replaced.
+     */
+    protected function draft_differs(int $draftitemid, string $filearea, int $gradeid): bool {
+        global $USER;
+
+        $fs = get_file_storage();
+        $draft = $fs->get_area_files(context_user::instance($USER->id)->id, 'user', 'draft', $draftitemid, 'id', false);
+        $stored = $fs->get_area_files($this->assignment->get_context()->id, self::COMPONENT, $filearea, $gradeid, 'id', false);
+
+        $signature = static function (array $files): array {
+            $list = [];
+            foreach ($files as $file) {
+                $list[] = $file->get_filepath() . $file->get_filename() . ':' . $file->get_contenthash();
+            }
+            sort($list);
+            return $list;
+        };
+        return $signature($draft) !== $signature($stored);
+    }
+
+    /**
+     * Saves the QuickClip feedback of one grade.
+     *
+     * @param stdClass $grade Grade record.
+     * @param stdClass $data Grading form data.
+     * @return bool
+     */
+    public function save(stdClass $grade, stdClass $data) {
+        global $DB;
+
+        $gradeid = (int)$grade->id;
+        $context = $this->assignment->get_context();
+        $values = $this->extract_values($data);
+
+        if (isset($data->{self::PREFIX . '_audio_filemanager'}) && $this->is_voice_enabled()) {
+            file_save_draft_area_files(
+                (int)$data->{self::PREFIX . '_audio_filemanager'},
+                $context->id,
+                self::COMPONENT,
+                self::FILEAREA_AUDIO,
+                $gradeid,
+                $this->get_audio_options()
+            );
+        }
+        if (isset($data->{self::PREFIX . '_clips_filemanager'}) && $this->is_clips_enabled()) {
+            file_save_draft_area_files(
+                (int)$data->{self::PREFIX . '_clips_filemanager'},
+                $context->id,
+                self::COMPONENT,
+                self::FILEAREA_CLIPS,
+                $gradeid,
+                $this->get_clip_options()
+            );
+        }
+
+        $hasaudio = $this->count_files($gradeid, self::FILEAREA_AUDIO) > 0;
+        $feedback = $this->get_feedback($gradeid);
+        $now = time();
+
+        $record = $feedback ?? (object)[
+            'assignment' => (int)$this->assignment->get_instance()->id,
+            'grade' => $gradeid,
+            'timecreated' => $now,
+        ];
+        $record->renderedhtml = $values->renderedhtml;
+        $record->renderedformat = $values->renderedformat;
+        $record->snippetsjson = json_encode($values->snippets);
+        if ($values->transcript !== null) {
+            $record->transcript = $values->transcript;
+        }
+        $record->audioduration = $hasaudio ? min($values->audioduration, $this->get_max_duration()) : 0;
+        $record->timemodified = $now;
+
+        if (!empty($record->id)) {
+            return $DB->update_record('assignfeedback_quickclip_grade', $record);
+        }
+        return $DB->insert_record('assignfeedback_quickclip_grade', $record) > 0;
+    }
+
+    /**
+     * Reads and validates the QuickClip values of a grading form submission.
+     *
+     * @param stdClass $data Grading form data.
+     * @return stdClass renderedhtml, renderedformat, transcript (null when the field is absent), snippets, audioduration.
+     */
+    protected function extract_values(stdClass $data): stdClass {
+        $editor = $data->{self::PREFIX . '_editor'} ?? [];
+        $raw = (string)($data->{self::PREFIX . '_payload'} ?? '');
+        $payload = strlen($raw) <= self::MAX_PAYLOAD ? json_decode($raw, true, 4) : null;
+        $payload = is_array($payload) ? $payload : [];
+
+        $transcript = null;
+        if (isset($data->{self::PREFIX . '_transcript'})) {
+            $transcript = core_text::substr(trim((string)$data->{self::PREFIX . '_transcript'}), 0, self::MAX_TRANSCRIPT);
+        }
+
+        return (object)[
+            'renderedhtml' => (string)($editor['text'] ?? ''),
+            'renderedformat' => (int)($editor['format'] ?? FORMAT_HTML),
+            'transcript' => $transcript,
+            'snippets' => $this->clean_snippets($payload['snippets'] ?? []),
+            'audioduration' => max(0, (int)($payload['audioduration'] ?? 0)),
+        ];
+    }
+
+    /**
+     * Normalises a list of snippet references.
+     *
+     * Each entry keeps the snippet id, its category and the point delta that applied when it was used,
+     * so later edits to the snippet library do not change released feedback.
+     *
+     * @param mixed $snippets Decoded payload value.
+     * @return array List of ['id' => int, 'category' => string, 'delta' => float|null].
+     */
+    protected function clean_snippets($snippets): array {
+        if (!is_array($snippets)) {
+            return [];
+        }
+
+        $clean = [];
+        foreach (array_slice(array_values($snippets), 0, self::MAX_SNIPPETS) as $entry) {
+            if (!is_array($entry) || empty($entry['id']) || (int)$entry['id'] <= 0) {
+                continue;
+            }
+            $category = (string)($entry['category'] ?? '');
+            $delta = $entry['delta'] ?? null;
+            $clean[] = [
+                'id' => (int)$entry['id'],
+                'category' => in_array($category, self::CATEGORIES, true) ? $category : 'improve',
+                'delta' => is_numeric($delta) ? round((float)$delta, 2) : null,
+            ];
+        }
+        return $clean;
+    }
+
+    /**
+     * Decodes stored snippet references.
+     *
+     * @param string|null $json snippetsjson column value.
+     * @return array
+     */
+    protected function decode_snippets(?string $json): array {
+        if ($json === null || $json === '') {
+            return [];
+        }
+        return $this->clean_snippets(json_decode($json, true));
+    }
+
+    /**
+     * Counts the files of one QuickClip area.
+     *
+     * @param int $gradeid assign_grades.id
+     * @param string $filearea QuickClip file area.
+     * @return int
+     */
+    protected function count_files(int $gradeid, string $filearea): int {
+        $fs = get_file_storage();
+        $files = $fs->get_area_files($this->assignment->get_context()->id, self::COMPONENT, $filearea, $gradeid, 'id', false);
+        return count($files);
+    }
+
+    /**
+     * Short summary for the grading table and the student feedback status.
+     *
+     * @param stdClass $grade Grade record.
+     * @param bool $showviewlink Set to true to offer the full feedback view.
+     * @return string
+     */
+    public function view_summary(stdClass $grade, &$showviewlink) {
+        $feedback = $this->get_feedback((int)$grade->id);
+        $parts = [];
+
+        $notes = count($this->decode_snippets($feedback->snippetsjson ?? null));
+        if ($notes === 0 && $this->has_note_text($feedback)) {
+            $notes = 1;
+        }
+        if ($notes > 0) {
+            $parts[] = get_string($notes === 1 ? 'summarynote' : 'summarynotes', self::COMPONENT, $notes);
+        }
+
+        if ($this->count_files((int)$grade->id, self::FILEAREA_AUDIO) > 0) {
+            $parts[] = get_string('summaryvoice', self::COMPONENT, self::format_duration((int)($feedback->audioduration ?? 0)));
+        }
+
+        $clips = $this->count_files((int)$grade->id, self::FILEAREA_CLIPS);
+        if ($clips > 0) {
+            $parts[] = get_string($clips === 1 ? 'summaryclip' : 'summaryclips', self::COMPONENT, $clips);
+        }
+
+        $showviewlink = !empty($parts);
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * Full feedback view: category pills, note, voice note with transcript and screen clips.
+     *
+     * @param stdClass $grade Grade record.
+     * @return string
+     */
+    public function view(stdClass $grade) {
+        $gradeid = (int)$grade->id;
+        $feedback = $this->get_feedback($gradeid);
+        $context = $this->assignment->get_context();
+
+        $html = $this->render_category_pills($this->decode_snippets($feedback->snippetsjson ?? null));
+        if ($this->has_note_text($feedback)) {
+            $html .= html_writer::div(
+                format_text($feedback->renderedhtml, (int)$feedback->renderedformat, ['context' => $context]),
+                'qclip-note mb-3'
+            );
+        }
+        $html .= $this->render_audio($gradeid, $feedback);
+        $html .= $this->render_clips($gradeid);
+
+        return $html === '' ? '' : html_writer::div($html, 'qclip-feedback bg-body text-body');
+    }
+
+    /**
+     * Renders one pill per snippet category used, with its count.
+     *
+     * @param array $snippets Cleaned snippet references.
+     * @return string
+     */
+    protected function render_category_pills(array $snippets): string {
+        $counts = array_count_values(array_column($snippets, 'category'));
+        $styles = [
+            'strength' => 'text-bg-success',
+            'improve' => 'text-bg-warning',
+            'critical' => 'text-bg-danger',
+            'resource' => 'text-bg-info',
+        ];
+
+        $pills = '';
+        foreach (self::CATEGORIES as $category) {
+            if (empty($counts[$category])) {
+                continue;
+            }
+            $label = get_string('category' . $category, self::COMPONENT) . ' · ' . $counts[$category];
+            $pills .= html_writer::span($label, 'badge rounded-pill me-1 qclip-pill qclip-pill-' . $category . ' ' .
+                $styles[$category]);
+        }
+        return $pills === '' ? '' : html_writer::div($pills, 'qclip-pills mb-2');
+    }
+
+    /**
+     * Renders the voice note player and its transcript.
+     *
+     * @param int $gradeid assign_grades.id
+     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @return string
+     */
+    protected function render_audio(int $gradeid, ?stdClass $feedback): string {
+        $fs = get_file_storage();
+        $files = $fs->get_area_files(
+            $this->assignment->get_context()->id,
+            self::COMPONENT,
+            self::FILEAREA_AUDIO,
+            $gradeid,
+            'filename',
+            false
+        );
+        if (!$files) {
+            return '';
+        }
+
+        $html = '';
+        foreach ($files as $file) {
+            $url = moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                self::COMPONENT,
+                self::FILEAREA_AUDIO,
+                $gradeid,
+                $file->get_filepath(),
+                $file->get_filename()
+            );
+            $source = html_writer::empty_tag('source', ['src' => $url->out(false), 'type' => $file->get_mimetype()]);
+            $html .= html_writer::tag('audio', $source, [
+                'controls' => 'controls',
+                'preload' => 'metadata',
+                'class' => 'qclip-audio w-100',
+                'aria-label' => get_string('voicenote', self::COMPONENT),
+            ]);
+        }
+
+        $transcript = trim((string)($feedback->transcript ?? ''));
+        if ($transcript !== '') {
+            $html .= html_writer::tag(
+                'details',
+                html_writer::tag('summary', get_string('transcript', self::COMPONENT)) .
+                html_writer::div(s($transcript), 'qclip-transcript-text text-body-secondary mt-1'),
+                ['class' => 'qclip-transcript mt-1']
+            );
+        }
+        return html_writer::div($html, 'qclip-voice mb-3');
+    }
+
+    /**
+     * Renders the screen clip thumbnails, each linking to the full image.
+     *
+     * @param int $gradeid assign_grades.id
+     * @return string
+     */
+    protected function render_clips(int $gradeid): string {
+        $fs = get_file_storage();
+        $files = $fs->get_area_files(
+            $this->assignment->get_context()->id,
+            self::COMPONENT,
+            self::FILEAREA_CLIPS,
+            $gradeid,
+            'filename',
+            false
+        );
+        if (!$files) {
+            return '';
+        }
+
+        $html = '';
+        foreach ($files as $file) {
+            $url = moodle_url::make_pluginfile_url(
+                $file->get_contextid(),
+                self::COMPONENT,
+                self::FILEAREA_CLIPS,
+                $gradeid,
+                $file->get_filepath(),
+                $file->get_filename()
+            );
+            $image = html_writer::empty_tag('img', [
+                'src' => $url->out(false),
+                'alt' => get_string('screenclipalt', self::COMPONENT, $file->get_filename()),
+                'class' => 'img-thumbnail qclip-clip',
+                'loading' => 'lazy',
+            ]);
+            $html .= html_writer::link($url, $image, ['class' => 'd-inline-block me-2 mb-2', 'target' => '_blank']);
+        }
+        return html_writer::div($html, 'qclip-clips');
+    }
+
+    /**
+     * Whether the stored feedback has a non-empty note.
+     *
+     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @return bool
+     */
+    protected function has_note_text(?stdClass $feedback): bool {
+        if (!$feedback || $feedback->renderedhtml === null) {
+            return false;
+        }
+        return trim(html_to_text((string)$feedback->renderedhtml, 0, false)) !== '';
+    }
+
+    /**
+     * Formats a voice note length as m:ss.
+     *
+     * @param int $seconds Length in seconds.
+     * @return string
+     */
+    public static function format_duration(int $seconds): string {
+        $seconds = max(0, $seconds);
+        return sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60);
+    }
+
+    /**
+     * Whether this grade has no QuickClip feedback at all.
+     *
+     * @param stdClass $grade Grade record.
+     * @return bool
+     */
+    public function is_empty(stdClass $grade) {
+        $gradeid = (int)$grade->id;
+        $feedback = $this->get_feedback($gradeid);
+
+        if ($this->has_note_text($feedback) || $this->decode_snippets($feedback->snippetsjson ?? null)) {
+            return false;
+        }
+        if (trim((string)($feedback->transcript ?? '')) !== '') {
+            return false;
+        }
+        return $this->count_files($gradeid, self::FILEAREA_AUDIO) === 0
+            && $this->count_files($gradeid, self::FILEAREA_CLIPS) === 0;
+    }
+
+    /**
+     * Removes all QuickClip data of the assignment when it is deleted.
+     *
+     * Personal, course and category snippets are kept because they belong to other contexts.
+     *
+     * @return bool
+     */
+    public function delete_instance() {
+        global $DB;
+
+        $assignmentid = (int)$this->assignment->get_instance()->id;
+        $context = $this->assignment->get_context();
+
+        $DB->delete_records('assignfeedback_quickclip_usage', ['assignment' => $assignmentid]);
+        $DB->delete_records('assignfeedback_quickclip_grade', ['assignment' => $assignmentid]);
+        $DB->delete_records('assignfeedback_quickclip_bank', ['scope' => 'assign', 'contextid' => $context->id]);
+
+        $fs = get_file_storage();
+        $fs->delete_area_files($context->id, self::COMPONENT, self::FILEAREA_AUDIO);
+        $fs->delete_area_files($context->id, self::COMPONENT, self::FILEAREA_CLIPS);
+
+        return true;
+    }
+
+    /**
+     * File areas used by this plugin.
+     *
+     * @return array File area => description.
+     */
+    public function get_file_areas() {
+        return [
+            self::FILEAREA_AUDIO => get_string('voicenote', self::COMPONENT),
+            self::FILEAREA_CLIPS => get_string('screenclips', self::COMPONENT),
+        ];
+    }
+}
