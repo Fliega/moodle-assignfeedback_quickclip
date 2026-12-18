@@ -189,4 +189,20 @@ final class feedback_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('assignfeedback_quickclip_bank', ['id' => $this->snippet->id]));
         $this->assertSame([], bank\snippet_manager::get_context_snippets((int)$this->assign->get_context()->id));
     }
+
+    /**
+     * The grading fields are accepted by mod_assign_save_grade.
+     *
+     * @return void
+     */
+    public function test_get_external_parameters(): void {
+        $params = $this->plugin->get_external_parameters();
+        $this->assertSame([
+            'assignfeedbackquickclip_editor',
+            'assignfeedbackquickclip_transcript',
+            'assignfeedbackquickclip_payload',
+            'assignfeedbackquickclip_audio_filemanager',
+            'assignfeedbackquickclip_clips_filemanager',
+        ], array_keys($params));
+    }
 }

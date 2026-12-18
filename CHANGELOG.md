@@ -2,6 +2,15 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.3.0
+
+* Web services for the grading drawer: list snippets with placeholders filled for a student, create, change, delete and reorder snippets, class insights, and a draft course announcement about the most frequent issues.
+* The announcement is written by the site AI provider when text generation is available and the grader accepted the AI policy, otherwise from a template.
+* Voice note transcripts are drafted in the background by a speech-to-text service with a Whisper-compatible API. Grader text is never replaced.
+* Backup and restore of feedback, transcripts, voice notes, screen clips and snippet usage. Assignment snippets are included in every backup and duplicate, and restored feedback points at the restored snippets.
+* QuickClip fields can be saved through `mod_assign_save_grade`.
+* New event `transcript_drafted`.
+
 ## 0.2.0
 
 * Snippet library service: personal, assignment, course and department scopes with their own capabilities, create, change, delete and reorder, cached per library.

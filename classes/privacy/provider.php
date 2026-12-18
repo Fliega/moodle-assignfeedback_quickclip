@@ -96,6 +96,11 @@ class provider implements
         ], 'privacy:metadata:bank');
 
         $collection->link_subsystem('core_files', 'privacy:metadata:files');
+        $collection->link_subsystem('core_ai', 'privacy:metadata:ai');
+        $collection->add_external_location_link('transcription', [
+            'voicenote' => 'privacy:metadata:transcription:voicenote',
+            'language' => 'privacy:metadata:transcription:language',
+        ], 'privacy:metadata:transcription');
         return $collection;
     }
 

@@ -6,7 +6,7 @@
 
 `assignfeedback_quickclip` is an assignment feedback plugin that speeds up grading. Graders insert reusable feedback snippets with the student's name already filled in, record short voice notes in the browser, and attach annotated screen clips. Students see everything together in one feedback card.
 
-The plugin is in alpha and is being built in stages. The current release provides the feedback type itself: a feedback note, a voice note with transcript, screen clips, per-assignment options, site defaults and the database for the snippet library and class insights. The keyboard-driven grading drawer follows in a later release.
+The plugin is in alpha and is being built in stages. The current release provides the feedback type itself (a feedback note, a voice note with transcript, screen clips, per-assignment options and site defaults), the snippet library and class insights with their web services, automatic voice note transcripts, and full backup and restore. The keyboard-driven grading drawer follows in a later release.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Site settings are under *Site administration > Plugins > Activity modules > Assi
 | Class insights | Counts snippet use per assignment to show the most common issues to graders. |
 | Allow voice notes | Voice notes recorded in the browser, with no external service. |
 | Longest voice note | Recording stops at this length. Default 90 seconds. |
-| Voice note transcripts | Off, or drafted through the site's Moodle AI provider. |
+| Voice note transcripts | Off, or drafted in the background by a speech-to-text service with a Whisper-compatible API, such as a self-hosted whisper.cpp or faster-whisper server. Set the service URL, an optional API key and the model name. |
 | Allow screen clips | Annotated screenshots attached to feedback. |
 | Screen clips per submission | Default 5. |
 
@@ -58,6 +58,31 @@ Voice notes and screen clips are stored in the `quickclip_audio` and `quickclip_
 
 Voice notes are checked when feedback is saved. A file is only kept when its first bytes show a WebM, Ogg, MP3, MP4/M4A or WAV recording with a matching MIME type, and when the length in its container does not exceed the site limit. The grader is told which files were not kept.
 
+## Voice note transcripts
+
+When transcripts are switched on and a grader saves a voice note without typing a transcript, an ad hoc task sends the recording to the configured service and stores the result as an editable draft. The task never replaces text the grader typed, skips notes that were replaced in the meantime, and is retried by cron when the service is unavailable. The course language is passed to the service when the course forces one. Requests use Moodle's HTTP client, so the site proxy and *HTTP security* blocked hosts apply; allow the service host there if it runs on an internal address.
+
+Moodle's AI subsystem has no speech-to-text action in 4.5 to 5.3, which is why transcripts use their own service. The AI subsystem is used for the class announcement draft instead.
+
+## Web services
+
+All functions are available to AJAX and to the web service layer. They take the course module id of the assignment, require `mod/assign:grade` and only work where QuickClip is enabled.
+
+| Function | Purpose |
+| :--- | :--- |
+| `assignfeedback_quickclip_get_snippets` | Snippets the grader can insert, with placeholders filled for a student, and which libraries they can manage. |
+| `assignfeedback_quickclip_save_snippet` | Create a snippet in a library, or change one. |
+| `assignfeedback_quickclip_delete_snippet` | Delete a snippet. Feedback already given keeps its text. |
+| `assignfeedback_quickclip_reorder_snippets` | Set the order of one library. |
+| `assignfeedback_quickclip_get_analytics` | Class insights: totals, the most frequent issues and snippet use per grader. Needs `viewanalytics`. |
+| `assignfeedback_quickclip_draft_announcement` | Draft a course announcement about the most frequent issues. Written by the site AI provider when text generation is available and the grader accepted the AI policy, otherwise from a template. Returns a link to post it in the course announcements. Needs `viewanalytics`. |
+
+QuickClip fields can also be sent with `mod_assign_save_grade` and `mod_assign_save_grades` in `plugindata`: `assignfeedbackquickclip_editor`, `_transcript`, `_payload`, `_audio_filemanager` and `_clips_filemanager`.
+
+## Backup and restore
+
+Feedback, transcripts, voice notes, screen clips and snippet usage are included in backups with user data. Assignment snippets are always included, also when an assignment is duplicated or a course is copied without user data. After a restore the feedback and class insights point at the restored snippets, and snippets linked to a rubric or marking guide criterion are linked to the same criterion again. Personal, course and department snippets are not part of an assignment backup; on the same site restored feedback keeps referring to them.
+
 ## Snippet placeholders
 
 Snippets can use `{{firstname}}`, `{{lastname}}`, `{{fullname}}`, `{{grade}}`, `{{maxgrade}}`, `{{attemptnumber}}` and `{{criterion_name}}`. The last one is the name of the rubric or marking guide criterion the snippet is linked to. Values are escaped before they are inserted. When feedback is saved, the category and point adjustment of each snippet are stored with it, so later changes to the library never change feedback a student has already received.
@@ -74,13 +99,13 @@ QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, s
 | `\assignfeedback_quickclip\event\snippet_created` | A snippet was added to a library. |
 | `\assignfeedback_quickclip\event\snippet_updated` | A snippet was changed. |
 | `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
+| `\assignfeedback_quickclip\event\transcript_drafted` | A voice note transcript was drafted automatically. |
 
 ## Roadmap
 
-* Backup and restore of assignment snippets, feedback, usage and files
-* Web services for the grading drawer and class insights, Moodle app support
 * Keyboard-driven grading drawer with fuzzy search, pinned snippets, voice recorder with live waveform and screen clip annotation
-* Class insights with a draft announcement for the course forum
+* Class insights tab with a one-click announcement draft for the course forum
+* Moodle app support for voice notes and feedback cards
 
 ## License
 

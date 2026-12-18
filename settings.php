@@ -90,10 +90,38 @@ $settings->add(new admin_setting_configselect(
     'none',
     [
         'none' => new lang_string('transcriptionnone', 'assignfeedback_quickclip'),
-        'coreai' => new lang_string('transcriptioncoreai', 'assignfeedback_quickclip'),
+        'whisper' => new lang_string('transcriptionwhisper', 'assignfeedback_quickclip'),
     ]
 ));
 $settings->hide_if('assignfeedback_quickclip/transcription', 'assignfeedback_quickclip/allowvoice');
+
+$settings->add(new admin_setting_configtext(
+    'assignfeedback_quickclip/whisperendpoint',
+    new lang_string('whisperendpoint', 'assignfeedback_quickclip'),
+    new lang_string('whisperendpoint_help', 'assignfeedback_quickclip'),
+    '',
+    PARAM_URL,
+    60
+));
+$settings->hide_if('assignfeedback_quickclip/whisperendpoint', 'assignfeedback_quickclip/transcription', 'neq', 'whisper');
+
+$settings->add(new admin_setting_configpasswordunmask(
+    'assignfeedback_quickclip/whisperapikey',
+    new lang_string('whisperapikey', 'assignfeedback_quickclip'),
+    new lang_string('whisperapikey_help', 'assignfeedback_quickclip'),
+    ''
+));
+$settings->hide_if('assignfeedback_quickclip/whisperapikey', 'assignfeedback_quickclip/transcription', 'neq', 'whisper');
+
+$settings->add(new admin_setting_configtext(
+    'assignfeedback_quickclip/whispermodel',
+    new lang_string('whispermodel', 'assignfeedback_quickclip'),
+    new lang_string('whispermodel_help', 'assignfeedback_quickclip'),
+    'whisper-1',
+    PARAM_TEXT,
+    30
+));
+$settings->hide_if('assignfeedback_quickclip/whispermodel', 'assignfeedback_quickclip/transcription', 'neq', 'whisper');
 
 $settings->add(new admin_setting_heading(
     'assignfeedback_quickclip/clipsheading',
