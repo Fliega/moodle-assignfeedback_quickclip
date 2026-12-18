@@ -124,7 +124,7 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
-     * Metadata lists the three tables and the files subsystem.
+     * Metadata lists the three tables, the files and AI subsystems and the transcription service.
      *
      * @return void
      */
@@ -136,6 +136,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
             'assignfeedback_quickclip_usage',
             'assignfeedback_quickclip_bank',
             'core_files',
+            'core_ai',
+            'transcription',
         ], $names);
     }
 

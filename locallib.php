@@ -27,6 +27,9 @@ use assignfeedback_quickclip\bank\analytics_engine;
 use assignfeedback_quickclip\bank\snippet_manager;
 use assignfeedback_quickclip\event\feedback_saved;
 use assignfeedback_quickclip\media\audio_processor;
+use assignfeedback_quickclip\task\transcribe_voice_note;
+use core_external\external_single_structure;
+use core_external\external_value;
 
 /**
  * Snippet, voice note and screen clip feedback for assignments.
@@ -151,6 +154,38 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             'clips' => (int)$this->is_clips_enabled(),
             'deltas' => (int)$this->are_deltas_enabled(),
             'maxduration' => $this->get_max_duration(),
+        ];
+    }
+
+    /**
+     * Grading fields accepted by mod_assign_save_grade and mod_assign_save_grades in plugindata.
+     *
+     * @return array
+     */
+    public function get_external_parameters() {
+        $editor = new external_single_structure([
+            'text' => new external_value(PARAM_RAW, 'Feedback note'),
+            'format' => new external_value(PARAM_INT, 'Text format of the note'),
+        ], 'QuickClip feedback note', VALUE_OPTIONAL);
+
+        return [
+            self::PREFIX . '_editor' => $editor,
+            self::PREFIX . '_transcript' => new external_value(PARAM_TEXT, 'Voice note transcript', VALUE_OPTIONAL),
+            self::PREFIX . '_payload' => new external_value(
+                PARAM_RAW,
+                'JSON with the inserted snippets [{id, category, delta}] and the recorded voice note length in seconds',
+                VALUE_OPTIONAL
+            ),
+            self::PREFIX . '_audio_filemanager' => new external_value(
+                PARAM_INT,
+                'Draft area with the voice note',
+                VALUE_OPTIONAL
+            ),
+            self::PREFIX . '_clips_filemanager' => new external_value(
+                PARAM_INT,
+                'Draft area with the screen clips',
+                VALUE_OPTIONAL
+            ),
         ];
     }
 
@@ -534,6 +569,9 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             'clips' => $this->count_files($gradeid, self::FILEAREA_CLIPS),
         ])->trigger();
 
+        if ($this->is_voice_enabled()) {
+            transcribe_voice_note::queue_if_needed($context, $gradeid);
+        }
         return true;
     }
 
@@ -587,7 +625,8 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
      * Normalises a list of snippet references.
      *
      * Each entry keeps the snippet id, its category and the point delta that applied when it was used,
-     * so later edits to the snippet library do not change released feedback.
+     * so later edits to the snippet library do not change released feedback. Id 0 marks a reference whose
+     * snippet is not available on this site, for example after a restore from another site.
      *
      * @param mixed $snippets Decoded payload value.
      * @return array List of ['id' => int, 'category' => string, 'delta' => float|null].
@@ -599,7 +638,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
 
         $clean = [];
         foreach (array_slice(array_values($snippets), 0, self::MAX_SNIPPETS) as $entry) {
-            if (!is_array($entry) || empty($entry['id']) || (int)$entry['id'] <= 0) {
+            if (!is_array($entry) || !isset($entry['id']) || !is_numeric($entry['id']) || (int)$entry['id'] < 0) {
                 continue;
             }
             $category = (string)($entry['category'] ?? '');

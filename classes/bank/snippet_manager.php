@@ -159,6 +159,7 @@ class snippet_manager {
      * @return stdClass[] Snippet records keyed by id.
      */
     public static function get_available_snippets(context_module $context, int $userid): array {
+        bank_mirror::ensure_current($context);
         $snippets = [];
         foreach (self::get_visible_context_ids($context, $userid) as $contextid) {
             foreach (self::get_context_snippets($contextid) as $snippet) {
@@ -321,6 +322,9 @@ class snippet_manager {
         }
         $scopecontext = self::get_scope_context($scope, $context, $userid);
         self::require_manage_scope($scope, $scopecontext, $context, $userid);
+        if ($scope === self::SCOPE_ASSIGN) {
+            bank_mirror::ensure_current($context);
+        }
 
         $record = self::clean_data($data);
         $record->scope = $scope;
@@ -336,6 +340,7 @@ class snippet_manager {
 
         $record->id = (int)$DB->insert_record(self::TABLE, $record);
         self::purge_cache((int)$scopecontext->id);
+        self::sync_mirror($scope, $context);
 
         $snippet = self::get_snippet($record->id);
         snippet_created::create_from_snippet($snippet, $scopecontext, $userid)->trigger();
@@ -367,6 +372,7 @@ class snippet_manager {
         $record->timemodified = time();
         $DB->update_record(self::TABLE, $record);
         self::purge_cache($current->contextid);
+        self::sync_mirror($current->scope, $context);
 
         $snippet = self::get_snippet($id);
         snippet_updated::create_from_snippet($snippet, context::instance_by_id($snippet->contextid), $userid)->trigger();
@@ -403,6 +409,7 @@ class snippet_manager {
             throw $e;
         }
         self::purge_cache($snippet->contextid);
+        self::sync_mirror($snippet->scope, $context);
 
         $scopecontext = context::instance_by_id($snippet->contextid);
         $event = snippet_deleted::create_from_snippet($snippet, $scopecontext, $userid);
@@ -428,6 +435,9 @@ class snippet_manager {
         $userid = $userid ?: (int)$USER->id;
         $scopecontext = self::get_scope_context($scope, $context, $userid);
         self::require_manage_scope($scope, $scopecontext, $context, $userid);
+        if ($scope === self::SCOPE_ASSIGN) {
+            bank_mirror::ensure_current($context);
+        }
 
         $current = [];
         foreach (self::get_context_snippets((int)$scopecontext->id) as $snippet) {
@@ -454,6 +464,7 @@ class snippet_manager {
             throw $e;
         }
         self::purge_cache((int)$scopecontext->id);
+        self::sync_mirror($scope, $context);
 
         return self::get_context_snippets((int)$scopecontext->id);
     }
@@ -672,7 +683,7 @@ class snippet_manager {
         $frozen = [];
         foreach ($entries as $entry) {
             $id = (int)$entry['id'];
-            if (isset($known[$id])) {
+            if ($id > 0 && isset($known[$id])) {
                 $entry = $known[$id];
             } else if (isset($available[$id])) {
                 $entry['category'] = $available[$id]->category;
@@ -744,6 +755,19 @@ class snippet_manager {
             $DB->delete_records_select(self::TABLE, "id $insql", $params);
         }
         self::purge_cache((int)$context->id);
+    }
+
+    /**
+     * Refreshes the copy of the assignment library kept for backups after a change in the assignment scope.
+     *
+     * @param string $scope Scope of the changed snippet.
+     * @param context_module $context Assignment module context.
+     * @return void
+     */
+    protected static function sync_mirror(string $scope, context_module $context): void {
+        if ($scope === self::SCOPE_ASSIGN) {
+            bank_mirror::sync($context);
+        }
     }
 
     /**
