@@ -2,6 +2,13 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+* CI runs on pushes to every branch, and the `ci-result` check only runs for code events, so comments never touch the required check.
+* New `clean-pr` job removes tool attribution lines and session links from pull request descriptions, comments and review comments. Only that job can write to pull requests and issues; the test matrix keeps read-only access.
+* Comment events run in their own concurrency group, so they never cancel a test run, and runs on `main` are never cancelled.
+* Behat faildump artefacts are named after the Moodle branch, PHP version and database.
+
 ## 0.7.0
 
 * Export and import snippet libraries. **Export or import snippets** in the grading drawer downloads any library you see as a JSON file, and imports such a file into a library you manage.

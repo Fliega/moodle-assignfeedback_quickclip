@@ -2,19 +2,81 @@ name: Moodle Plugin CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+    types: [opened, edited, reopened, synchronize]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.comment.id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  clean-pr:
+    name: clean-pr
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request) ||
+      github.event_name == 'pull_request_review_comment'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Remove tool attribution from pull request text
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const patterns = [
+              /^.*(?:Generated|Created) (?:with|by) \[?[A-Za-z]+ Code\]?.*$/gim,
+              /^.*https:\/\/[a-z]+\.ai\/code\b.*$/gim,
+            ];
+            const scrub = (text) => {
+              if (!text) {
+                return null;
+              }
+              let cleaned = text;
+              for (const pattern of patterns) {
+                cleaned = cleaned.replace(pattern, '');
+              }
+              cleaned = cleaned.replace(/\n{3,}/g, '\n\n').replace(/(?:\n\s*-{3,}\s*)+$/, '').replace(/\s+$/, '');
+              return cleaned === text.replace(/\s+$/, '') ? null : cleaned;
+            };
+            const {owner, repo} = context.repo;
+            const payload = context.payload;
+            if (context.eventName === 'pull_request') {
+              const body = scrub(payload.pull_request.body);
+              if (body !== null) {
+                await github.rest.pulls.update({owner, repo, pull_number: payload.pull_request.number, body});
+                core.info(`Cleaned description of pull request #${payload.pull_request.number}.`);
+              }
+            } else if (context.eventName === 'issue_comment') {
+              const body = scrub(payload.comment.body);
+              if (body !== null) {
+                await github.rest.issues.updateComment({owner, repo, comment_id: payload.comment.id, body});
+                core.info(`Cleaned comment ${payload.comment.id}.`);
+              }
+            } else if (context.eventName === 'pull_request_review_comment') {
+              const body = scrub(payload.comment.body);
+              if (body !== null) {
+                await github.rest.pulls.updateReviewComment({owner, repo, comment_id: payload.comment.id, body});
+                core.info(`Cleaned review comment ${payload.comment.id}.`);
+              }
+            }
+
   test:
+    if: >-
+      github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: ${{ matrix.experimental == true }}
@@ -150,7 +212,7 @@ jobs:
         if: ${{ failure() && steps.behat.outcome == 'failure' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Behat Faildump (${{ join(matrix.*, ', ') }})
+          name: Behat Faildump (${{ matrix.moodle-branch }}, PHP ${{ matrix.php }}, ${{ matrix.database }})
           path: ${{ github.workspace }}/moodledata/behat_dump
           retention-days: 7
           if-no-files-found: ignore
@@ -164,7 +226,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     needs: [test]
-    if: always()
+    if: >-
+      ${{ always() && (github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch') }}
     steps:
       - name: Check matrix result
         env:
