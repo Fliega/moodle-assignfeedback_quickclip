@@ -88,6 +88,7 @@ abstract class base extends external_api {
             'hotkey' => new external_value(PARAM_INT, 'Pinned keyboard slot 1 to 9', VALUE_REQUIRED, null, NULL_ALLOWED),
             'sortorder' => new external_value(PARAM_INT, 'Position within its library'),
             'canedit' => new external_value(PARAM_BOOL, 'Whether the current user can change or delete the snippet'),
+            'canmove' => new external_value(PARAM_BOOL, 'Whether the current user can move the snippet within its library'),
         ]);
     }
 
@@ -153,6 +154,7 @@ abstract class base extends external_api {
                 'hotkey' => $snippet->hotkey,
                 'sortorder' => $snippet->sortorder,
                 'canedit' => snippet_manager::can_manage($snippet, $context, (int)$USER->id),
+                'canmove' => snippet_manager::can_reorder($snippet, $context, (int)$USER->id),
             ];
         }
         return $result;

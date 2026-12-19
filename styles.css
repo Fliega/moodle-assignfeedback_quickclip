@@ -154,6 +154,53 @@
     overflow-wrap: anywhere;
 }
 
+/* Reordering: drag handle, drop marker and the "Move snippet" dialogue */
+.qclip-drag-handle {
+    cursor: grab;
+    padding: 0.125rem 0.125rem 0;
+    touch-action: none;
+    user-select: none;
+}
+
+.qclip-drag-handle:hover {
+    color: var(--bs-body-color);
+}
+
+.qclip-snippet.qclip-dragging {
+    opacity: 0.45;
+}
+
+.qclip-drop-marker {
+    height: 0.25rem;
+    margin: -0.125rem 0 0.375rem;
+    border-radius: 0.125rem;
+    background-color: var(--bs-primary, #0f6cbf);
+    pointer-events: none;
+}
+
+/* Search ranks cards by relevance, so their order cannot be changed by dragging meanwhile. */
+.qclip-drawer.qclip-searching .qclip-drag-handle,
+[data-region="criterion-snippets"] .qclip-drag-handle,
+[data-region="criterion-snippets"] [data-action="move-snippet"] {
+    display: none;
+}
+
+.qclip-move-list .btn {
+    text-align: start;
+    gap: 0.5rem;
+    color: var(--bs-body-color);
+    border-radius: 0;
+}
+
+.qclip-move-list .btn:hover:not(:disabled) {
+    background-color: var(--bs-tertiary-bg, rgba(0, 0, 0, 0.03));
+}
+
+.qclip-move-list .btn:disabled {
+    opacity: 1;
+    font-weight: 600;
+}
+
 /* Category pills, shared with the student card */
 .qclip-pill {
     font-weight: 600;

@@ -107,6 +107,7 @@ final class snippets_test extends \externallib_advanced_testcase {
         $this->assertEquals(-1.5, $created['pointdelta']);
         $this->assertSame(3, $created['hotkey']);
         $this->assertTrue($created['canedit']);
+        $this->assertTrue($created['canmove']);
 
         $list = $this->call(get_snippets::class, [$this->cm->id, (int)$this->student->id]);
         $this->assertCount(1, $list['snippets']);

@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/move_snippet
+
+    Body of the "Move snippet" dialogue: every place the snippet can go in its library.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="move-to", data-position.
+
+    Context variables required for this template:
+    * intro - Which snippet moves, and within which library.
+    * positions - Places [{position, label, current}]; position counts from 0 without the moving snippet.
+
+    Example context (json):
+    {
+        "intro": "Choose where Base case missing goes in My snippets.",
+        "positions": [
+            {"position": 0, "label": "To the top", "current": false},
+            {"position": 1, "label": "After Clear variable names", "current": true},
+            {"position": 2, "label": "After Slicing copies lists", "current": false}
+        ]
+    }
+}}
+<p>{{intro}}</p>
+<div class="list-group qclip-move-list" role="list">
+    {{#positions}}
+    <div role="listitem" class="list-group-item p-0">
+        <button type="button" class="btn btn-link w-100 text-start text-decoration-none px-3 py-2 d-flex align-items-center gap-2"
+            data-action="move-to" data-position="{{position}}"{{#current}} disabled aria-current="true"{{/current}}>
+            <i class="fa {{#current}}fa-location-dot{{/current}}{{^current}}fa-arrow-right{{/current}} text-body-secondary"
+                aria-hidden="true"></i>
+            <span class="flex-grow-1">{{label}}</span>
+            {{#current}}
+            <span class="badge rounded-pill border text-body-secondary">{{#str}}movecurrent, assignfeedback_quickclip{{/str}}</span>
+            {{/current}}
+        </button>
+    </div>
+    {{/positions}}
+</div>
+<p class="small text-body-secondary mt-3 mb-0">{{#str}}movekeyboardhint, assignfeedback_quickclip{{/str}}</p>

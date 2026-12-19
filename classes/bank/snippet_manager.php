@@ -19,6 +19,7 @@ namespace assignfeedback_quickclip\bank;
 use assignfeedback_quickclip\event\snippet_created;
 use assignfeedback_quickclip\event\snippet_deleted;
 use assignfeedback_quickclip\event\snippet_updated;
+use assignfeedback_quickclip\event\snippets_reordered;
 use context;
 use context_module;
 use context_user;
@@ -283,6 +284,29 @@ class snippet_manager {
     }
 
     /**
+     * Whether a user can move one snippet within its library, seen from an assignment.
+     *
+     * Only the library that the assignment edits directly can be reordered: snippets of a parent category
+     * further up keep the order set in that category.
+     *
+     * @param stdClass $snippet Snippet record.
+     * @param context_module $context Assignment module context.
+     * @param int $userid User to check.
+     * @return bool
+     */
+    public static function can_reorder(stdClass $snippet, context_module $context, int $userid): bool {
+        if (!in_array($snippet->scope, self::SCOPES, true) || !self::can_manage($snippet, $context, $userid)) {
+            return false;
+        }
+        try {
+            $scopecontext = self::get_scope_context($snippet->scope, $context, $userid);
+        } catch (invalid_parameter_exception $e) {
+            return false;
+        }
+        return (int)$scopecontext->id === (int)$snippet->contextid;
+    }
+
+    /**
      * Throws unless the user can manage the given scope.
      *
      * @param string $scope One of the SCOPE_* constants.
@@ -420,7 +444,8 @@ class snippet_manager {
     /**
      * Sets the display order of the snippets of one scope.
      *
-     * Snippets not listed keep their relative order after the listed ones.
+     * Snippets not listed keep their relative order after the listed ones. The snippets_reordered event
+     * fires only when the order changes.
      *
      * @param context_module $context Assignment module context the grader works in.
      * @param string $scope One of the SCOPE_* constants.
@@ -466,6 +491,9 @@ class snippet_manager {
         self::purge_cache((int)$scopecontext->id);
         self::sync_mirror($scope, $context);
 
+        if ($order !== array_keys($current)) {
+            snippets_reordered::create_from_scope($scope, $scopecontext, $userid, count($order))->trigger();
+        }
         return self::get_context_snippets((int)$scopecontext->id);
     }
 
