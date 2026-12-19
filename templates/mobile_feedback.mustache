@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/mobile_feedback
+
+    QuickClip feedback in the Moodle app. The app binds "plugin" (editorfields and fileareas
+    from mod_assign_get_submission_status) and "assign".
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * none
+
+    Example context (json):
+    {
+    }
+}}
+<div class="addon-assignfeedback-quickclip">
+    <ng-container *ngFor="let field of plugin.editorfields">
+        <ng-container *ngIf="field.name === 'quickclip'">
+        <ion-item class="ion-text-wrap" *ngIf="field.text">
+            <ion-label>
+                <core-format-text [text]="field.text" [filter]="false" contextLevel="module" [contextInstanceId]="assign.cmid"
+                    [courseId]="assign.course" component="mod_assign" [componentId]="assign.cmid"></core-format-text>
+            </ion-label>
+        </ion-item>
+        </ng-container>
+    </ng-container>
+    <ng-container *ngFor="let area of plugin.fileareas">
+        <ng-container *ngIf="area.files?.length">
+            <ng-container *ngIf="area.area === 'quickclip_audio'">
+                <p class="qclip-mobile-heading">{{#str}}voicenote, assignfeedback_quickclip{{/str}}</p>
+            </ng-container>
+            <ng-container *ngIf="area.area === 'quickclip_clips'">
+                <p class="qclip-mobile-heading">{{#str}}screenclips, assignfeedback_quickclip{{/str}}</p>
+            </ng-container>
+            <core-files [files]="area.files" component="mod_assign" [componentId]="assign.cmid" [alwaysDownload]="false"></core-files>
+        </ng-container>
+    </ng-container>
+    <ng-container *ngFor="let field of plugin.editorfields">
+        <ng-container *ngIf="field.name === 'transcript'">
+        <ion-item class="ion-text-wrap" *ngIf="field.text">
+            <ion-label>
+                <p class="item-heading">{{#str}}transcript, assignfeedback_quickclip{{/str}}</p>
+                <core-format-text class="qclip-mobile-transcript" [text]="field.text" [filter]="false" contextLevel="module"
+                    [contextInstanceId]="assign.cmid" [courseId]="assign.course"></core-format-text>
+            </ion-label>
+        </ion-item>
+        </ng-container>
+    </ng-container>
+</div>

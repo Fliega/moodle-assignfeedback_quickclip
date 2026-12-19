@@ -27,6 +27,8 @@ use assignfeedback_quickclip\bank\analytics_engine;
 use assignfeedback_quickclip\bank\snippet_manager;
 use assignfeedback_quickclip\event\feedback_saved;
 use assignfeedback_quickclip\media\audio_processor;
+use assignfeedback_quickclip\output\grader_drawer;
+use assignfeedback_quickclip\output\student_feedback;
 use assignfeedback_quickclip\task\transcribe_voice_note;
 use core_external\external_single_structure;
 use core_external\external_value;
@@ -314,6 +316,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         $feedback = $this->get_feedback($gradeid);
         $this->prepare_form_data($data, $feedback, $gradeid);
 
+        $this->add_drawer($mform, (int)$userid, $gradeid);
         $mform->addElement('html', html_writer::start_div('qclip-form', [
             'data-region' => 'assignfeedback_quickclip',
             'data-userid' => (int)$userid,
@@ -365,6 +368,50 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         $mform->addElement('html', html_writer::end_div());
 
         return true;
+    }
+
+    /**
+     * Adds the grading drawer above the QuickClip fields and starts its script.
+     *
+     * @param MoodleQuickForm $mform Grading form.
+     * @param int $userid Student being graded.
+     * @param int $gradeid assign_grades.id or 0.
+     * @return void
+     */
+    protected function add_drawer(MoodleQuickForm $mform, int $userid, int $gradeid): void {
+        global $PAGE;
+
+        $drawer = new grader_drawer($this, $this->assignment, $userid, $gradeid);
+        $output = $PAGE->get_renderer('core');
+        $mform->addElement('html', $output->render($drawer));
+        $PAGE->requires->js_call_amd('assignfeedback_quickclip/grader_drawer', 'init', [$drawer->get_id()]);
+    }
+
+    /**
+     * Where inserted snippets go: card or comments.
+     *
+     * @return string
+     */
+    public function get_destination(): string {
+        return $this->get_setting_or_default('destination') === 'comments' ? 'comments' : 'card';
+    }
+
+    /**
+     * Largest number of screen clips per submission.
+     *
+     * @return int
+     */
+    public function get_max_clips(): int {
+        return (int)$this->get_clip_options()['maxfiles'];
+    }
+
+    /**
+     * Upload size limit for voice notes and screen clips.
+     *
+     * @return int
+     */
+    public function get_upload_limit(): int {
+        return $this->get_max_bytes();
     }
 
     /**
@@ -717,141 +764,71 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
      * @return string
      */
     public function view(stdClass $grade) {
+        global $PAGE;
+
         $gradeid = (int)$grade->id;
         $feedback = $this->get_feedback($gradeid);
-        $context = $this->assignment->get_context();
-
-        $html = $this->render_category_pills($this->decode_snippets($feedback->snippetsjson ?? null));
-        if ($this->has_note_text($feedback)) {
-            $html .= html_writer::div(
-                format_text($feedback->renderedhtml, (int)$feedback->renderedformat, ['context' => $context]),
-                'qclip-note mb-3'
-            );
+        $card = new student_feedback(
+            $this->assignment->get_context(),
+            $gradeid,
+            $feedback,
+            $this->decode_snippets($feedback->snippetsjson ?? null),
+            $this->has_note_text($feedback)
+        );
+        if ($card->is_empty()) {
+            return '';
         }
-        $html .= $this->render_audio($gradeid, $feedback);
-        $html .= $this->render_clips($gradeid);
-
-        return $html === '' ? '' : html_writer::div($html, 'qclip-feedback bg-body text-body');
+        $PAGE->requires->js_call_amd('assignfeedback_quickclip/feedback_card', 'init', [$card->get_id()]);
+        return $PAGE->get_renderer('core')->render($card);
     }
 
     /**
-     * Renders one pill per snippet category used, with its count.
+     * Text fields shown by the Moodle app and returned by mod_assign web services.
      *
-     * @param array $snippets Cleaned snippet references.
-     * @return string
+     * @return array Field name => description.
      */
-    protected function render_category_pills(array $snippets): string {
-        $counts = array_count_values(array_column($snippets, 'category'));
-        $styles = [
-            'strength' => 'text-bg-success',
-            'improve' => 'text-bg-warning',
-            'critical' => 'text-bg-danger',
-            'resource' => 'text-bg-info',
+    public function get_editor_fields() {
+        return [
+            'quickclip' => get_string('feedbacknote', self::COMPONENT),
+            'transcript' => get_string('transcript', self::COMPONENT),
         ];
-
-        $pills = '';
-        foreach (self::CATEGORIES as $category) {
-            if (empty($counts[$category])) {
-                continue;
-            }
-            $label = get_string('category' . $category, self::COMPONENT) . ' · ' . $counts[$category];
-            $pills .= html_writer::span($label, 'badge rounded-pill me-1 qclip-pill qclip-pill-' . $category . ' ' .
-                $styles[$category]);
-        }
-        return $pills === '' ? '' : html_writer::div($pills, 'qclip-pills mb-2');
     }
 
     /**
-     * Renders the voice note player and its transcript.
+     * Text of one field returned by get_editor_fields().
      *
+     * @param string $name Field name.
      * @param int $gradeid assign_grades.id
-     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @param int|null $markid Marker record on sites with several markers; QuickClip feedback belongs to the grade.
      * @return string
      */
-    protected function render_audio(int $gradeid, ?stdClass $feedback): string {
-        $fs = get_file_storage();
-        $files = $fs->get_area_files(
-            $this->assignment->get_context()->id,
-            self::COMPONENT,
-            self::FILEAREA_AUDIO,
-            $gradeid,
-            'filename',
-            false
-        );
-        if (!$files) {
+    public function get_editor_text($name, $gradeid, ?int $markid = null) {
+        $feedback = $this->get_feedback((int)$gradeid);
+        if (!$feedback) {
             return '';
         }
-
-        $html = '';
-        foreach ($files as $file) {
-            $url = moodle_url::make_pluginfile_url(
-                $file->get_contextid(),
-                self::COMPONENT,
-                self::FILEAREA_AUDIO,
-                $gradeid,
-                $file->get_filepath(),
-                $file->get_filename()
-            );
-            $source = html_writer::empty_tag('source', ['src' => $url->out(false), 'type' => $file->get_mimetype()]);
-            $html .= html_writer::tag('audio', $source, [
-                'controls' => 'controls',
-                'preload' => 'metadata',
-                'class' => 'qclip-audio w-100',
-                'aria-label' => get_string('voicenote', self::COMPONENT),
-            ]);
+        if ($name === 'quickclip') {
+            return (string)$feedback->renderedhtml;
         }
-
-        $transcript = trim((string)($feedback->transcript ?? ''));
-        if ($transcript !== '') {
-            $html .= html_writer::tag(
-                'details',
-                html_writer::tag('summary', get_string('transcript', self::COMPONENT)) .
-                html_writer::div(s($transcript), 'qclip-transcript-text text-body-secondary mt-1'),
-                ['class' => 'qclip-transcript mt-1']
-            );
+        if ($name === 'transcript') {
+            return (string)$feedback->transcript;
         }
-        return html_writer::div($html, 'qclip-voice mb-3');
+        return '';
     }
 
     /**
-     * Renders the screen clip thumbnails, each linking to the full image.
+     * Format of one field returned by get_editor_fields().
      *
+     * @param string $name Field name.
      * @param int $gradeid assign_grades.id
-     * @return string
+     * @return int
      */
-    protected function render_clips(int $gradeid): string {
-        $fs = get_file_storage();
-        $files = $fs->get_area_files(
-            $this->assignment->get_context()->id,
-            self::COMPONENT,
-            self::FILEAREA_CLIPS,
-            $gradeid,
-            'filename',
-            false
-        );
-        if (!$files) {
-            return '';
+    public function get_editor_format($name, $gradeid) {
+        if ($name === 'transcript') {
+            return FORMAT_PLAIN;
         }
-
-        $html = '';
-        foreach ($files as $file) {
-            $url = moodle_url::make_pluginfile_url(
-                $file->get_contextid(),
-                self::COMPONENT,
-                self::FILEAREA_CLIPS,
-                $gradeid,
-                $file->get_filepath(),
-                $file->get_filename()
-            );
-            $image = html_writer::empty_tag('img', [
-                'src' => $url->out(false),
-                'alt' => get_string('screenclipalt', self::COMPONENT, $file->get_filename()),
-                'class' => 'img-thumbnail qclip-clip',
-                'loading' => 'lazy',
-            ]);
-            $html .= html_writer::link($url, $image, ['class' => 'd-inline-block me-2 mb-2', 'target' => '_blank']);
-        }
-        return html_writer::div($html, 'qclip-clips');
+        $feedback = $this->get_feedback((int)$gradeid);
+        return (int)($feedback->renderedformat ?? FORMAT_HTML);
     }
 
     /**

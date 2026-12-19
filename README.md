@@ -6,7 +6,7 @@
 
 `assignfeedback_quickclip` is an assignment feedback plugin that speeds up grading. Graders insert reusable feedback snippets with the student's name already filled in, record short voice notes in the browser, and attach annotated screen clips. Students see everything together in one feedback card.
 
-The plugin is in alpha and is being built in stages. The current release provides the feedback type itself (a feedback note, a voice note with transcript, screen clips, per-assignment options and site defaults), the snippet library and class insights with their web services, automatic voice note transcripts, and full backup and restore. The keyboard-driven grading drawer follows in a later release.
+The plugin is in alpha. It provides the feedback type itself (a feedback note, a voice note with transcript, screen clips, per-assignment options and site defaults), the snippet library and class insights with their web services, automatic voice note transcripts, full backup and restore, the keyboard-driven grading drawer, the student feedback card and Moodle app support.
 
 ## Requirements
 
@@ -101,11 +101,30 @@ QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, s
 | `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
 | `\assignfeedback_quickclip\event\transcript_drafted` | A voice note transcript was drafted automatically. |
 
+## Grading drawer
+
+The drawer sits in the QuickClip section of the grading panel and has four tabs:
+
+* **Snippets:** fuzzy search, category and library filters, one-click insertion into the QuickClip note or, when the assignment sends snippets to feedback comments, into the feedback comments editor. Snippets carrying a point adjustment change the grade field when the assignment allows it. Snippets can be added, changed and deleted from the drawer.
+* **Voice & clips:** in-browser recording with a live waveform, the site's length limit, preview, silence trimming and an editable transcript; screen capture of a tab or window with box, arrow, pen and crop tools; uploads of existing recordings and images.
+* **Rubric:** snippets grouped by the rubric or marking guide criterion they are linked to, shown when the assignment uses one.
+* **Class pulse:** the most frequent issues, grading consistency across graders and a draft class announcement, for users with the "View class insights" capability.
+
+Selecting text in the feedback editor shows a "Save to QuickClip" button that turns the selection into a new snippet.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+Q | Open the drawer and focus the search |
+| 1 to 9 | Insert the snippet pinned to that key (Alt+1 to Alt+9 inside the editor) |
+| Alt+R | Start or stop a voice note |
+| Alt+S | Save and show the next student |
+
+Students see a feedback card with category pills, the note, the voice note with 1×, 1.25× and 1.5× playback speed and a collapsible transcript, and screen clips that open enlarged. The Moodle app shows the note, the transcript, the voice note and the screen clips.
+
 ## Roadmap
 
-* Keyboard-driven grading drawer with fuzzy search, pinned snippets, voice recorder with live waveform and screen clip annotation
-* Class insights tab with a one-click announcement draft for the course forum
-* Moodle app support for voice notes and feedback cards
+* Behat scenarios for the drawer and the feedback card
+* Screenshots and a full user guide
 
 ## License
 

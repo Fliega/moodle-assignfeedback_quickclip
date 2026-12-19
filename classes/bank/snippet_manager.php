@@ -601,13 +601,12 @@ class snippet_manager {
     }
 
     /**
-     * Name of a criterion of the active rubric or marking guide of an assignment.
+     * Active rubric or marking guide definition of an assignment.
      *
      * @param context $context Assignment module context.
-     * @param int $criterionid Criterion id.
-     * @return string Empty when the criterion does not belong to the active grading form.
+     * @return stdClass|null id and method, null when the assignment uses simple direct grading.
      */
-    public static function get_criterion_name(context $context, int $criterionid): string {
+    protected static function get_active_definition(context $context): ?stdClass {
         global $DB;
 
         $sql = "SELECT gd.id, gd.method
@@ -619,6 +618,59 @@ class snippet_manager {
             'component' => 'mod_assign',
             'areaname' => 'submissions',
         ]);
+        if (!$definition || !in_array($definition->method, ['rubric', 'guide'], true)) {
+            return null;
+        }
+        return $definition;
+    }
+
+    /**
+     * Criteria of the active rubric or marking guide of an assignment.
+     *
+     * @param context $context Assignment module context.
+     * @return array<int, string> Criterion id => plain text name, in display order. Empty without a rubric or guide.
+     */
+    public static function get_criteria(context $context): array {
+        global $DB;
+
+        $definition = self::get_active_definition($context);
+        if (!$definition) {
+            return [];
+        }
+        if ($definition->method === 'rubric') {
+            $records = $DB->get_records_menu(
+                'gradingform_rubric_criteria',
+                ['definitionid' => $definition->id],
+                'sortorder, id',
+                'id, description'
+            );
+        } else {
+            $records = $DB->get_records_menu(
+                'gradingform_guide_criteria',
+                ['definitionid' => $definition->id],
+                'sortorder, id',
+                'id, shortname'
+            );
+        }
+
+        $criteria = [];
+        foreach ($records as $id => $name) {
+            $criteria[(int)$id] = trim(html_to_text((string)$name, 0, false));
+        }
+        return $criteria;
+    }
+
+    /**
+     * Name of a criterion of the active rubric or marking guide of an assignment.
+     *
+     * @param context $context Assignment module context.
+     * @param int $criterionid Criterion id.
+     * @return string Empty when the criterion does not belong to the active grading form.
+     */
+    public static function get_criterion_name(context $context, int $criterionid): string {
+        global $DB;
+
+        $definition = self::get_active_definition($context);
         if (!$definition) {
             return '';
         }
@@ -626,10 +678,8 @@ class snippet_manager {
         $conditions = ['id' => $criterionid, 'definitionid' => $definition->id];
         if ($definition->method === 'rubric') {
             $name = $DB->get_field('gradingform_rubric_criteria', 'description', $conditions);
-        } else if ($definition->method === 'guide') {
-            $name = $DB->get_field('gradingform_guide_criteria', 'shortname', $conditions);
         } else {
-            $name = false;
+            $name = $DB->get_field('gradingform_guide_criteria', 'shortname', $conditions);
         }
         return $name === false ? '' : trim(html_to_text((string)$name, 0, false));
     }

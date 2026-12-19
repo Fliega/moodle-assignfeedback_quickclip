@@ -1,5 +1,14 @@
 # Upgrading
 
+## 0.4.0
+
+No database changes.
+
+* The student feedback view is rendered by `\assignfeedback_quickclip\output\student_feedback` and the template `assignfeedback_quickclip/student_feedback`. Themes that styled the former markup keep the `qclip-feedback`, `qclip-pill-*`, `qclip-note`, `qclip-voice` and `qclip-clips` classes.
+* The grading drawer is `\assignfeedback_quickclip\output\grader_drawer` with the template `assignfeedback_quickclip/grader_drawer` and the AMD module `assignfeedback_quickclip/grader_drawer`. Recordings and clips are uploaded into the draft areas of the grading form through the site's upload repository; when that repository is disabled the standard file pickers stay in place.
+* The QuickClip note and the transcript are returned as editor fields `quickclip` and `transcript` in `mod_assign_get_submission_status`, which the Moodle app uses.
+* New `snippet_manager::get_criteria()` lists the criteria of the active rubric or marking guide.
+
 ## 0.3.0
 
 * The transcript option "Moodle AI" is replaced by "Whisper-compatible service", because the AI subsystem offers no speech-to-text action. Sites that had chosen it are switched to "Off" by the upgrade; set the service URL and switch transcripts on again.

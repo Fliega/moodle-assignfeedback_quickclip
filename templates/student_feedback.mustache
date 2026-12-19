@@ -1,0 +1,108 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/student_feedback
+
+    QuickClip feedback card shown to the student.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="qclip-card", data-action="speed", data-action="zoom-clip".
+
+    Context variables required for this template:
+    * id - Unique id of the card.
+    * pills - [{category, name, count}].
+    * hasnote, note - Formatted note.
+    * hasaudio, audio - [{url, mimetype}], duration, speeds [{value, label, active}].
+    * hastranscript, transcript - Plain text transcript.
+    * hasclips, clips - [{url, alt, filename}].
+
+    Example context (json):
+    {
+        "id": "qclip-card-example",
+        "pills": [{"category": "strength", "name": "Strength", "count": 2}, {"category": "improve", "name": "Needs work", "count": 1}],
+        "hasnote": true,
+        "note": "<p>Sophie, your recursive base case handles empty trees cleanly.</p>",
+        "hasaudio": true,
+        "audio": [{"url": "https://example.edu/pluginfile.php/48/assignfeedback_quickclip/quickclip_audio/31/note.webm", "mimetype": "audio/webm"}],
+        "duration": "0:42",
+        "speeds": [{"value": "1", "label": "1×", "active": true}, {"value": "1.25", "label": "1.25×", "active": false}],
+        "hastranscript": true,
+        "transcript": "Hi Sophie, nice work on the insert method.",
+        "hasclips": true,
+        "clips": [{"url": "https://example.edu/pluginfile.php/48/assignfeedback_quickclip/quickclip_clips/31/clip.png", "alt": "Screen clip 1", "filename": "clip.png"}]
+    }
+}}
+<div class="qclip-feedback" id="{{id}}" data-region="qclip-card">
+    {{#pills.0}}
+    <div class="qclip-pills d-flex flex-wrap gap-1 mb-2">
+        {{#pills}}
+        <span class="badge rounded-pill qclip-pill qclip-pill-{{category}}">{{name}} · {{count}}</span>
+        {{/pills}}
+    </div>
+    {{/pills.0}}
+    {{#hasnote}}
+    <div class="qclip-note mb-3">{{{note}}}</div>
+    {{/hasnote}}
+    {{#hasaudio}}
+    <div class="qclip-voice border rounded p-2 mb-3">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="fa fa-microphone text-body-secondary" aria-hidden="true"></i>
+            <span class="fw-semibold small flex-grow-1">
+                {{#str}}voicenote, assignfeedback_quickclip{{/str}}{{#duration}} · {{duration}}{{/duration}}
+            </span>
+            <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}playbackspeed, assignfeedback_quickclip{{/str}}">
+                {{#speeds}}
+                <button type="button" class="btn btn-outline-secondary{{#active}} active{{/active}}" data-action="speed"
+                    data-speed="{{value}}" aria-pressed="{{#active}}true{{/active}}{{^active}}false{{/active}}">{{label}}</button>
+                {{/speeds}}
+            </div>
+        </div>
+        {{#audio}}
+        <audio class="qclip-audio w-100" controls preload="metadata" aria-label="{{#str}}voicenote, assignfeedback_quickclip{{/str}}">
+            <source src="{{url}}" type="{{mimetype}}">
+        </audio>
+        {{/audio}}
+        {{#hastranscript}}
+        <details class="qclip-transcript mt-1">
+            <summary class="small">{{#str}}transcript, assignfeedback_quickclip{{/str}}</summary>
+            <div class="qclip-transcript-text small text-body-secondary mt-1">{{transcript}}</div>
+        </details>
+        {{/hastranscript}}
+    </div>
+    {{/hasaudio}}
+    {{^hasaudio}}
+    {{#hastranscript}}
+    <details class="qclip-transcript mb-3">
+        <summary class="small">{{#str}}transcript, assignfeedback_quickclip{{/str}}</summary>
+        <div class="qclip-transcript-text small text-body-secondary mt-1">{{transcript}}</div>
+    </details>
+    {{/hastranscript}}
+    {{/hasaudio}}
+    {{#hasclips}}
+    <div class="qclip-clips d-flex flex-wrap gap-2">
+        {{#clips}}
+        <a href="{{url}}" class="qclip-clip-link" data-action="zoom-clip" target="_blank" rel="noopener"
+            title="{{#str}}enlargeclip, assignfeedback_quickclip{{/str}}">
+            <img src="{{url}}" alt="{{alt}}" class="img-thumbnail qclip-clip" loading="lazy">
+        </a>
+        {{/clips}}
+    </div>
+    {{/hasclips}}
+</div>
