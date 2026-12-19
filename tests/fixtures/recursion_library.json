@@ -1,0 +1,35 @@
+{
+    "format": "assignfeedback_quickclip_library",
+    "version": 1,
+    "library": "assign",
+    "exported": "2026-12-18T14:05:00+01:00",
+    "snippets": [
+        {
+            "title": "Slicing copies lists",
+            "body": "Each call to items[1:] copies the list. Pass an index instead to keep the solution linear.",
+            "bodyformat": 0,
+            "category": "critical",
+            "pointdelta": null,
+            "hotkey": null,
+            "criterion": null
+        },
+        {
+            "title": "Stack overflow risk",
+            "body": "{{firstname}}, Python stops at about 1000 nested calls. Test your function with a list of 5000 items.",
+            "bodyformat": 0,
+            "category": "improve",
+            "pointdelta": -1,
+            "hotkey": 2,
+            "criterion": null
+        },
+        {
+            "title": "Memoise repeated calls",
+            "body": "Store results you have already computed, for example with functools.lru_cache, so each value is worked out once.",
+            "bodyformat": 0,
+            "category": "resource",
+            "pointdelta": null,
+            "hotkey": null,
+            "criterion": null
+        }
+    ]
+}

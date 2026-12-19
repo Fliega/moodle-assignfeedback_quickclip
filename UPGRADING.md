@@ -1,5 +1,14 @@
 # Upgrading
 
+## 0.7.0
+
+No database changes.
+
+* New class `\assignfeedback_quickclip\bank\library_transfer` with `export()`, `import()` (merge or replace, with a dry run) and `parse()`. The file format is `assignfeedback_quickclip_library`, version 1; files of a newer version are refused.
+* New web services `assignfeedback_quickclip_export_library` and `assignfeedback_quickclip_import_library`, and events `\assignfeedback_quickclip\event\library_exported` and `\assignfeedback_quickclip\event\library_imported`.
+* New AMD module `assignfeedback_quickclip/local/library_transfer` and template `assignfeedback_quickclip/library_transfer`. The template `assignfeedback_quickclip/grader_drawer` has a new header button with `data-action="transfer-library"`.
+* New Behat step `I choose the QuickClip library file "<path>"`, with the path relative to the Moodle directory.
+
 ## 0.6.0
 
 No database changes.
