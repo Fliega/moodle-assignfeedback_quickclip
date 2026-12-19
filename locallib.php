@@ -799,9 +799,10 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
      *
      * @param string $name Field name.
      * @param int $gradeid assign_grades.id
+     * @param int|null $markid Marker record on sites with several markers; QuickClip feedback belongs to the grade.
      * @return string
      */
-    public function get_editor_text($name, $gradeid) {
+    public function get_editor_text($name, $gradeid, ?int $markid = null) {
         $feedback = $this->get_feedback((int)$gradeid);
         if (!$feedback) {
             return '';
