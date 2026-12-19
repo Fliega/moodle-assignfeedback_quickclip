@@ -1,5 +1,13 @@
 # Upgrading
 
+## 0.6.0
+
+No database changes.
+
+* Snippets returned by `assignfeedback_quickclip_get_snippets`, `_save_snippet` and `_reorder_snippets` carry a new field `canmove`: whether the current user can move the snippet within its library from this assignment.
+* New `snippet_manager::can_reorder()` and the event `\assignfeedback_quickclip\event\snippets_reordered`. `snippet_manager::reorder()` now fires that event when the order changes.
+* New AMD module `assignfeedback_quickclip/local/reorder` and template `assignfeedback_quickclip/move_snippet`. The template `assignfeedback_quickclip/snippet_card` takes `scope`, `canmove` and `movelabel`, and adds `data-scope` and `data-canmove` to the card.
+
 ## 0.5.0
 
 No database or API changes.

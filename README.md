@@ -36,6 +36,7 @@
 * **Snippet library** in four scopes: personal ("My snippets"), this assignment, this course and the department (course category). Each snippet has a category (Strength, Needs work, Critical error, Resource), an optional point adjustment, an optional pinned key and an optional link to a rubric or marking guide criterion.
 * **Placeholders** such as `{{firstname}}` and `{{grade}}` are filled in for the student being graded.
 * **Grading drawer** in the grading panel with fuzzy search, category and library filters, one-click insertion and keyboard shortcuts.
+* **Your order, your way**: drag snippets into the order you grade in, or use **Move snippet** and Alt+Up / Alt+Down from the keyboard.
 * **Voice notes** recorded in the browser with a live waveform, a length limit, silence trimming and an editable transcript, optionally drafted by a Whisper-compatible speech-to-text service.
 * **Screen clips** captured from a tab or window, or uploaded, and annotated with box, arrow, pen and crop tools.
 * **Class pulse** with the most frequent issues of an assignment, grading consistency across the marking team and a draft class announcement.
@@ -61,8 +62,9 @@
 2. Open a submission in the grader. The **QuickClip feedback** drawer sits in the grading panel above the QuickClip note.
 3. Search for a snippet, or filter by category or library, and select **+** to insert it. The student's name and grade are filled in, and a snippet with a point adjustment changes the grade when the assignment allows it.
 4. Add your own snippets with **Add snippet**, or select text you have written in the feedback editor and choose **Save to QuickClip**.
-5. On **Voice & clips**, record a voice note and attach annotated screen clips. They are saved with the grade.
-6. Open **Class pulse** to see the most frequent issues of the assignment and draft an announcement for the whole class.
+5. Put the snippets you use most at the top: drag a snippet by its handle, or select **Move snippet** (the arrows icon) and pick its new place. Snippets move within their own library, and the order is saved straight away for everyone who uses that library.
+6. On **Voice & clips**, record a voice note and attach annotated screen clips. They are saved with the grade.
+7. Open **Class pulse** to see the most frequent issues of the assignment and draft an announcement for the whole class.
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -70,6 +72,7 @@
 | 1 to 9 | Insert the snippet pinned to that key (Alt+1 to Alt+9 inside the editor) |
 | Alt+R | Start or stop a voice note |
 | Alt+S | Save and show the next student |
+| Alt+Up / Alt+Down | On a snippet's **Move snippet** button: move the snippet one place up or down |
 
 The **Rubric** tab appears when the assignment uses a rubric or marking guide. It groups snippets by the criterion they are linked to and jumps to the rubric.
 
@@ -163,6 +166,7 @@ QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, s
 | `\assignfeedback_quickclip\event\snippet_created` | A snippet was added to a library. |
 | `\assignfeedback_quickclip\event\snippet_updated` | A snippet was changed. |
 | `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
+| `\assignfeedback_quickclip\event\snippets_reordered` | The snippets of a library were put in a new order. |
 | `\assignfeedback_quickclip\event\transcript_drafted` | A voice note transcript was drafted automatically. |
 
 ## Testing
@@ -199,7 +203,6 @@ The library is `personal` (with `owner`), `assignment` (activity name), `course`
 
 ## Roadmap
 
-* Reorder snippets by drag and drop in the drawer, with a keyboard "Move to" alternative
 * Share and import snippet libraries between courses as a file
 * Report builder source for snippet use across a course or category
 * Text and voice feedback templates per rubric level

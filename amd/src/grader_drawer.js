@@ -16,6 +16,7 @@
 /**
  * QuickClip grading drawer: snippet library with fuzzy search, keyboard shortcuts,
  * insertion into the feedback editor, point adjustments, "Save to QuickClip" on selection,
+ * reordering by drag and drop or the "Move snippet" dialogue,
  * voice notes, screen clips, rubric shortcuts and class pulse.
  *
  * @module     assignfeedback_quickclip/grader_drawer
@@ -36,6 +37,7 @@ import FeedbackEditor from 'assignfeedback_quickclip/local/editor';
 
 const htmlToText = (html) => FeedbackEditor.htmlToText(html);
 import MediaPanel from 'assignfeedback_quickclip/local/media_panel';
+import Reorder from 'assignfeedback_quickclip/local/reorder';
 
 /** @var {String} Component name. */
 const COMPONENT = 'assignfeedback_quickclip';
@@ -136,6 +138,10 @@ class Drawer {
         this.comments = new FeedbackEditor('id_assignfeedbackcomments_editor');
         this.search = root.querySelector('[data-region="search"]');
         this.list = root.querySelector('[data-region="snippet-list"]');
+        this.reorder = new Reorder(this.list, {
+            enabled: () => this.query === '',
+            onDrop: (id, targetid, after) => this.dropSnippet(id, targetid, after),
+        });
         this.media = new MediaPanel(root, {
             form: this.form,
             announce: (message) => this.announce(message),
@@ -152,6 +158,7 @@ class Drawer {
         try {
             await this.loadStrings();
             this.bindEvents();
+            this.reorder.init();
             this.restoreCollapsed();
             this.media.init();
             await this.loadSnippets();
@@ -169,7 +176,7 @@ class Drawer {
         const keys = [
             'categorystrength', 'categoryimprove', 'categorycritical', 'categoryresource',
             'scopeuser', 'scopeassign', 'scopecourse', 'scopecategory',
-            'nosnippets', 'nosnippetsmatch', 'savetoquickclip',
+            'nosnippets', 'nosnippetsmatch', 'savetoquickclip', 'movesnippettitle', 'movetotop',
         ];
         const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
         keys.forEach((key, index) => {
@@ -185,8 +192,10 @@ class Drawer {
         this.root.querySelector('[role="tablist"]').addEventListener('keydown', (e) => this.handleTabKey(e));
         this.search.addEventListener('input', () => {
             this.query = this.search.value.trim().toLowerCase();
+            this.root.classList.toggle('qclip-searching', this.query !== '');
             this.applyFilters();
         });
+        this.list.addEventListener('keydown', (e) => this.handleMoveKey(e));
         this.search.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -227,6 +236,7 @@ class Drawer {
             'insert': () => this.insert(id),
             'edit-snippet': () => this.openForm(this.find(id)),
             'delete-snippet': () => this.confirmDelete(this.find(id)),
+            'move-snippet': () => this.openMoveDialog(this.find(id)),
             'add-snippet': () => this.openForm(null),
             'add-criterion-snippet': () => this.openForm(null, {criterionid: Number(button.dataset.criterionid)}),
             'toggle-drawer': () => this.setCollapsed(!this.isCollapsed()),
@@ -359,10 +369,11 @@ class Drawer {
      */
     async cardContext(snippet) {
         const delta = snippet.pointdelta;
-        const [insertlabel, editlabel, deletelabel, deltalabel] = await Promise.all([
+        const [insertlabel, editlabel, deletelabel, movelabel, deltalabel] = await Promise.all([
             getString('insertsnippet', COMPONENT, snippet.title),
             getString('editsnippet', COMPONENT, snippet.title),
             getString('deletesnippet', COMPONENT, snippet.title),
+            getString('movesnippet', COMPONENT, snippet.title),
             delta === null ? '' : getString('pointsdelta', COMPONENT, (delta > 0 ? '+' : '') + delta),
         ]);
         return {
@@ -370,9 +381,11 @@ class Drawer {
             categoryname: this.strings['category' + snippet.category],
             scopename: this.strings['scope' + snippet.scope],
             used: this.used.has(snippet.id),
+            canmove: snippet.canmove && this.library(snippet.scope).length > 1,
             insertlabel,
             editlabel,
             deletelabel,
+            movelabel,
             deltalabel,
         };
     }
@@ -732,6 +745,148 @@ class Drawer {
             Notification.exception(e);
         }
         pending.resolve();
+    }
+
+    /**
+     * Snippets of the library a snippet can be moved in, in display order.
+     *
+     * @param {String} scope Library.
+     * @returns {Object[]}
+     */
+    library(scope) {
+        return this.snippets.filter((snippet) => snippet.scope === scope && snippet.canmove);
+    }
+
+    /**
+     * Opens the dialogue that lists every place a snippet can go in its library.
+     *
+     * @param {Object} snippet Snippet.
+     */
+    async openMoveDialog(snippet) {
+        if (!snippet) {
+            return;
+        }
+        const library = this.library(snippet.scope);
+        const current = library.findIndex((item) => item.id === snippet.id);
+        const others = library.filter((item) => item.id !== snippet.id);
+        const labels = await Promise.all(others.map((item) => getString('moveafter', COMPONENT, item.title)));
+        const positions = [this.strings.movetotop, ...labels].map((label, position) => ({
+            position,
+            label,
+            current: position === current,
+        }));
+        const intro = await getString('movesnippetintro', COMPONENT, {
+            title: snippet.title,
+            library: this.strings['scope' + snippet.scope],
+        });
+        const modal = await Modal.create({
+            title: this.strings.movesnippettitle,
+            body: Templates.render(`${COMPONENT}/move_snippet`, {intro, positions}),
+            removeOnClose: true,
+        });
+        const trigger = document.activeElement;
+        modal.getRoot().on('click', '[data-action="move-to"]', async(e) => {
+            const position = Number(e.currentTarget.dataset.position);
+            modal.destroy();
+            await this.moveSnippet(snippet.id, position);
+            this.focusMoveButton(snippet.id, trigger);
+        });
+        modal.show();
+    }
+
+    /**
+     * Moves a snippet one place up or down with Alt+Up and Alt+Down on its move button.
+     *
+     * @param {KeyboardEvent} e Key event.
+     */
+    async handleMoveKey(e) {
+        const button = e.target.closest('[data-action="move-snippet"]');
+        const steps = {ArrowUp: -1, ArrowDown: 1};
+        if (!button || !e.altKey || e.ctrlKey || e.metaKey || !(e.key in steps)) {
+            return;
+        }
+        e.preventDefault();
+        const id = Number(button.dataset.snippetid);
+        const snippet = this.find(id);
+        if (!snippet) {
+            return;
+        }
+        const position = this.library(snippet.scope).findIndex((item) => item.id === id) + steps[e.key];
+        if (position >= 0 && position < this.library(snippet.scope).length) {
+            await this.moveSnippet(id, position);
+            this.focusMoveButton(id, button);
+        }
+    }
+
+    /**
+     * Moves a dropped snippet before or after another snippet of its library.
+     *
+     * @param {Number} id Moved snippet.
+     * @param {Number} targetid Snippet it was dropped on.
+     * @param {Boolean} after Whether it goes after the target.
+     */
+    dropSnippet(id, targetid, after) {
+        const snippet = this.find(id);
+        const others = this.library(snippet.scope).filter((item) => item.id !== id);
+        const index = others.findIndex((item) => item.id === targetid);
+        if (index >= 0) {
+            this.moveSnippet(id, index + (after ? 1 : 0));
+        }
+    }
+
+    /**
+     * Puts a snippet at a new place in its library, shows it at once and saves the order.
+     *
+     * The previous order comes back when the server refuses the change.
+     *
+     * @param {Number} id Snippet id.
+     * @param {Number} position New place, counted from 0, within the library without the snippet.
+     */
+    async moveSnippet(id, position) {
+        const snippet = this.find(id);
+        const library = this.library(snippet.scope);
+        const order = library.filter((item) => item.id !== id);
+        order.splice(position, 0, snippet);
+        if (order.every((item, index) => item === library[index])) {
+            return;
+        }
+        const pending = new Pending('assignfeedback_quickclip/grader_drawer:move');
+        const previous = this.snippets;
+        const queue = [...order];
+        this.snippets = this.snippets.map((item) => (library.includes(item) ? queue.shift() : item));
+        this.applyFilters();
+        try {
+            await call('assignfeedback_quickclip_reorder_snippets', {
+                cmid: this.cmid,
+                scope: snippet.scope,
+                ids: order.map((item) => item.id),
+            });
+            this.announce(await getString('snippetmoved', COMPONENT, {
+                title: snippet.title,
+                position: position + 1,
+                total: order.length,
+                library: this.strings['scope' + snippet.scope],
+            }));
+        } catch (e) {
+            this.snippets = previous;
+            this.applyFilters();
+            Notification.exception(e);
+        }
+        pending.resolve();
+    }
+
+    /**
+     * Gives focus back to the move button of a snippet after it moved.
+     *
+     * @param {Number} id Snippet id.
+     * @param {Element|null} fallback Element that had focus before.
+     */
+    focusMoveButton(id, fallback) {
+        const button = this.list.querySelector(`.qclip-snippet[data-snippetid="${id}"] [data-action="move-snippet"]`);
+        const target = button || fallback;
+        if (target) {
+            target.focus();
+        }
     }
 
     /**

@@ -23,20 +23,22 @@
     * none
 
     Data attributes required for JS:
-    * data-snippetid, data-action="insert", data-action="edit-snippet", data-action="delete-snippet".
+    * data-snippetid, data-scope, data-action="insert", data-action="edit-snippet", data-action="delete-snippet",
+      data-action="move-snippet", data-region="drag-handle".
 
     Context variables required for this template:
-    * id, title, html, category, categoryname - Snippet.
+    * id, scope, title, html, category, categoryname - Snippet.
     * criterionname - Linked criterion, may be empty.
     * deltalabel - Point adjustment such as "-2 pts", may be empty.
     * hotkey - Pinned slot, may be empty.
     * scopename - Library name.
-    * canedit, used - Flags.
-    * insertlabel, editlabel, deletelabel - Button labels naming the snippet.
+    * canedit, canmove, used - Flags.
+    * insertlabel, editlabel, deletelabel, movelabel - Button labels naming the snippet.
 
     Example context (json):
     {
         "id": 14,
+        "scope": "user",
         "title": "Base case",
         "html": "<p>Lena, your recursive base case handles empty trees cleanly.</p>",
         "category": "strength",
@@ -46,15 +48,23 @@
         "hotkey": 1,
         "scopename": "My snippets",
         "canedit": true,
+        "canmove": true,
         "used": false,
         "insertlabel": "Insert snippet Base case",
         "editlabel": "Edit snippet Base case",
-        "deletelabel": "Delete snippet Base case"
+        "deletelabel": "Delete snippet Base case",
+        "movelabel": "Move snippet Base case"
     }
 }}
 <div class="qclip-snippet qclip-cat-{{category}} rounded p-2 mb-2{{#used}} qclip-used{{/used}}"
-    data-snippetid="{{id}}">
+    data-snippetid="{{id}}" data-scope="{{scope}}"{{#canmove}} data-canmove="1"{{/canmove}}>
     <div class="d-flex align-items-start gap-2">
+        {{#canmove}}
+        <span class="qclip-drag-handle text-body-secondary" data-region="drag-handle" aria-hidden="true"
+            title="{{#str}}dragsnippet, assignfeedback_quickclip{{/str}}">
+            <i class="fa fa-grip-vertical" aria-hidden="true"></i>
+        </span>
+        {{/canmove}}
         <div class="flex-grow-1 qclip-min-w-0">
             <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
                 <span class="fw-semibold">{{title}}</span>
@@ -85,6 +95,13 @@
             {{/hotkey}}
             {{#canedit}}
             <div class="d-flex gap-1">
+                {{#canmove}}
+                <button type="button" class="btn btn-link btn-sm p-0 text-body-secondary" data-action="move-snippet"
+                    data-snippetid="{{id}}" title="{{movelabel}}" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
+                    <i class="fa fa-arrows-up-down" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{movelabel}}</span>
+                </button>
+                {{/canmove}}
                 <button type="button" class="btn btn-link btn-sm p-0 text-body-secondary" data-action="edit-snippet"
                     data-snippetid="{{id}}" title="{{editlabel}}">
                     <i class="fa fa-pen" aria-hidden="true"></i>

@@ -139,6 +139,24 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And I click on "Delete" "button" in the "Delete snippet" "dialogue"
     And "Missing function docstring" "assignfeedback_quickclip > snippet" should not exist
 
+  Scenario: Reorder a library with the Move snippet dialogue and the keyboard
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    And "Clear variable names" "assignfeedback_quickclip > snippet" should appear before "Recursion visualiser" "assignfeedback_quickclip > snippet"
+    And "Move snippet Base case missing" "button" should not exist
+    When I click on "Move snippet Recursion visualiser" "button"
+    And I should see "Choose where Recursion visualiser goes in This course." in the "Move snippet" "dialogue"
+    And I click on "To the top" "button" in the "Move snippet" "dialogue"
+    Then "Recursion visualiser" "assignfeedback_quickclip > snippet" should appear before "Clear variable names" "assignfeedback_quickclip > snippet"
+    And I reload the page
+    And "Recursion visualiser" "assignfeedback_quickclip > snippet" should appear before "Clear variable names" "assignfeedback_quickclip > snippet"
+    And I set the focus on the "Move snippet Recursion visualiser" "button"
+    And I press the alt down key
+    And "Clear variable names" "assignfeedback_quickclip > snippet" should appear before "Recursion visualiser" "assignfeedback_quickclip > snippet"
+    And I reload the page
+    And "Clear variable names" "assignfeedback_quickclip > snippet" should appear before "Recursion visualiser" "assignfeedback_quickclip > snippet"
+
   Scenario: A snippet needs a title and a text
     Given I am on the "Recursion lab" Activity page logged in as teacher1
     And I change window size to "large"
@@ -161,6 +179,7 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     When I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
     Then I should see "Clear variable names" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
     And "Edit snippet Clear variable names" "button" should not exist
+    And "Move snippet Clear variable names" "button" should not exist
     And I should not see "Base case missing" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
 
   Scenario: Class pulse shows the most frequent issues of the assignment

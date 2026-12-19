@@ -2,6 +2,12 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.6.0
+
+* Reorder snippets in the grading drawer: drag a snippet by its handle, or use **Move snippet** to pick its new place from a list. Alt+Up and Alt+Down on the move button move a snippet one place. The new order is shown at once, saved for everyone who uses the library, and announced to screen readers.
+* Snippets move within their own library. Department snippets of a parent category keep the order set in that category, and dragging pauses while a search ranks the list.
+* New event `snippets_reordered`, logged in the context of the library when its order changes.
+
 ## 0.5.0
 
 * Behat features for the grading drawer (insertion with placeholders, search and filters, keyboard shortcuts, point adjustments, feedback comments as destination, adding, changing and deleting snippets, permissions, class pulse, collapsed state), the student feedback card (category pills, transcript, marking workflow release, frozen snippet categories) and the assignment settings.

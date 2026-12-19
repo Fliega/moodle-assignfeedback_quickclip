@@ -19,6 +19,7 @@ namespace assignfeedback_quickclip\bank;
 use assignfeedback_quickclip\event\snippet_created;
 use assignfeedback_quickclip\event\snippet_deleted;
 use assignfeedback_quickclip\event\snippet_updated;
+use assignfeedback_quickclip\event\snippets_reordered;
 use context_coursecat;
 use context_module;
 use context_user;
@@ -343,6 +344,72 @@ final class snippet_manager_test extends \advanced_testcase {
         $course = $this->generator->create_snippet(['contextid' => $this->context->get_course_context()->id]);
         $this->expectException(\invalid_parameter_exception::class);
         snippet_manager::reorder($this->context, 'user', [$course->id]);
+    }
+
+    /**
+     * Reordering logs one event in the library's context, and none when the order stays the same.
+     *
+     * @return void
+     */
+    public function test_reorder_event(): void {
+        $usercontext = context_user::instance($this->marker->id);
+        $first = $this->generator->create_snippet(['contextid' => $usercontext->id]);
+        $second = $this->generator->create_snippet(['contextid' => $usercontext->id]);
+        $third = $this->generator->create_snippet(['contextid' => $usercontext->id]);
+
+        $this->setUser($this->marker);
+        $sink = $this->redirectEvents();
+        snippet_manager::reorder($this->context, 'user', [$first->id, $second->id, $third->id]);
+        $this->assertCount(0, $sink->get_events());
+
+        snippet_manager::reorder($this->context, 'user', [$second->id, $third->id, $first->id]);
+        $events = $sink->get_events();
+        $sink->close();
+
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(snippets_reordered::class, $events[0]);
+        $this->assertSame((int)$usercontext->id, (int)$events[0]->contextid);
+        $this->assertSame((int)$this->marker->id, (int)$events[0]->userid);
+        $this->assertSame(['scope' => 'user', 'count' => 3], $events[0]->other);
+        $this->assertStringContainsString('reordered the 3 snippets', $events[0]->get_description());
+    }
+
+    /**
+     * Only snippets of a library the grader manages, and that the assignment edits directly, can move.
+     *
+     * @return void
+     */
+    public function test_can_reorder(): void {
+        $own = $this->generator->create_snippet(['contextid' => context_user::instance($this->marker->id)->id]);
+        $course = $this->generator->create_snippet(['contextid' => $this->context->get_course_context()->id]);
+        $own = snippet_manager::get_snippet((int)$own->id);
+        $course = snippet_manager::get_snippet((int)$course->id);
+
+        $this->assertTrue(snippet_manager::can_reorder($own, $this->context, (int)$this->marker->id));
+        $this->assertFalse(snippet_manager::can_reorder($own, $this->context, (int)$this->editor->id));
+        $this->assertFalse(snippet_manager::can_reorder($course, $this->context, (int)$this->marker->id));
+        $this->assertTrue(snippet_manager::can_reorder($course, $this->context, (int)$this->editor->id));
+
+        // Department snippets of a parent category keep the order set in that category.
+        $dg = $this->getDataGenerator();
+        $faculty = $dg->create_category(['name' => 'Faculty of Engineering']);
+        $department = $dg->create_category(['name' => 'Software Engineering', 'parent' => $faculty->id]);
+        $seminar = $dg->create_course(['category' => $department->id, 'fullname' => 'Software Design Seminar']);
+        $module = $dg->create_module('assign', ['course' => $seminar->id, 'assignfeedback_quickclip_enabled' => 1]);
+        $context = context_module::instance(get_coursemodule_from_instance('assign', $module->id)->id);
+
+        $lead = $dg->create_user(['firstname' => 'Katharina', 'lastname' => 'Vogel']);
+        $dg->enrol_user($lead->id, $seminar->id, 'editingteacher');
+        $roleid = $dg->create_role();
+        $facultycontext = context_coursecat::instance($faculty->id);
+        assign_capability('assignfeedback/quickclip:managecategorysnippets', CAP_ALLOW, $roleid, $facultycontext->id);
+        role_assign($roleid, $lead->id, $facultycontext->id);
+
+        $nearest = $this->generator->create_snippet(['contextid' => context_coursecat::instance($department->id)->id]);
+        $parent = $this->generator->create_snippet(['contextid' => $facultycontext->id]);
+        $this->assertTrue(snippet_manager::can_reorder(snippet_manager::get_snippet((int)$nearest->id), $context, (int)$lead->id));
+        $this->assertTrue(snippet_manager::can_manage(snippet_manager::get_snippet((int)$parent->id), $context, (int)$lead->id));
+        $this->assertFalse(snippet_manager::can_reorder(snippet_manager::get_snippet((int)$parent->id), $context, (int)$lead->id));
     }
 
     /**
