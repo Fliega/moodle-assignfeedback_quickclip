@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/snippet_card
+
+    One snippet in the grading drawer.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-snippetid, data-action="insert", data-action="edit-snippet", data-action="delete-snippet".
+
+    Context variables required for this template:
+    * id, title, html, category, categoryname - Snippet.
+    * criterionname - Linked criterion, may be empty.
+    * deltalabel - Point adjustment such as "-2 pts", may be empty.
+    * hotkey - Pinned slot, may be empty.
+    * scopename - Library name.
+    * canedit, used - Flags.
+    * insertlabel, editlabel, deletelabel - Button labels naming the snippet.
+
+    Example context (json):
+    {
+        "id": 14,
+        "title": "Base case",
+        "html": "<p>Lena, your recursive base case handles empty trees cleanly.</p>",
+        "category": "strength",
+        "categoryname": "Strength",
+        "criterionname": "Correctness",
+        "deltalabel": "+1.5 pts",
+        "hotkey": 1,
+        "scopename": "My snippets",
+        "canedit": true,
+        "used": false,
+        "insertlabel": "Insert snippet Base case",
+        "editlabel": "Edit snippet Base case",
+        "deletelabel": "Delete snippet Base case"
+    }
+}}
+<div class="qclip-snippet qclip-cat-{{category}} rounded p-2 mb-2{{#used}} qclip-used{{/used}}"
+    data-snippetid="{{id}}">
+    <div class="d-flex align-items-start gap-2">
+        <div class="flex-grow-1 qclip-min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                <span class="fw-semibold">{{title}}</span>
+                <span class="badge rounded-pill qclip-pill qclip-pill-{{category}}">{{categoryname}}</span>
+                {{#criterionname}}
+                <span class="badge rounded-pill border text-body-secondary">{{criterionname}}</span>
+                {{/criterionname}}
+                {{#deltalabel}}
+                <span class="badge rounded-pill border qclip-delta">{{deltalabel}}</span>
+                {{/deltalabel}}
+                {{#used}}
+                <span class="badge rounded-pill text-bg-success">
+                    <i class="fa fa-check" aria-hidden="true"></i> {{#str}}inserted, assignfeedback_quickclip{{/str}}
+                </span>
+                {{/used}}
+            </div>
+            <div class="qclip-snippet-text small">{{{html}}}</div>
+            <div class="small text-body-secondary mt-1">{{scopename}}</div>
+        </div>
+        <div class="d-flex flex-column align-items-end gap-1">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-action="insert" data-snippetid="{{id}}"
+                title="{{insertlabel}}">
+                <i class="fa fa-plus" aria-hidden="true"></i>
+                <span class="visually-hidden">{{insertlabel}}</span>
+            </button>
+            {{#hotkey}}
+            <span class="small text-body-secondary text-nowrap">{{#str}}hotkeylabel, assignfeedback_quickclip, {{hotkey}}{{/str}}</span>
+            {{/hotkey}}
+            {{#canedit}}
+            <div class="d-flex gap-1">
+                <button type="button" class="btn btn-link btn-sm p-0 text-body-secondary" data-action="edit-snippet"
+                    data-snippetid="{{id}}" title="{{editlabel}}">
+                    <i class="fa fa-pen" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{editlabel}}</span>
+                </button>
+                <button type="button" class="btn btn-link btn-sm p-0 text-body-secondary" data-action="delete-snippet"
+                    data-snippetid="{{id}}" title="{{deletelabel}}">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                    <span class="visually-hidden">{{deletelabel}}</span>
+                </button>
+            </div>
+            {{/canedit}}
+        </div>
+    </div>
+</div>

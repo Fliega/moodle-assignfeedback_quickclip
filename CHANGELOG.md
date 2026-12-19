@@ -2,6 +2,17 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.4.0
+
+* Grading drawer in the QuickClip section of the grading panel with Snippets, Voice & clips, Rubric and Class pulse tabs.
+* Fuzzy snippet search, category and library filters, one-click insertion into the QuickClip note or the feedback comments, and point adjustments applied to the grade field.
+* Add, change and delete snippets from the drawer, and "Save to QuickClip" on text selected in the feedback editor.
+* Keyboard shortcuts: Alt+Q search, 1 to 9 pinned snippets, Alt+R record, Alt+S save and show next.
+* Voice recorder with live waveform, length limit, preview and silence trimming; screen capture with box, arrow, pen and crop tools. Recordings and clips are saved with the grade.
+* Class pulse tab with the most frequent issues, grading consistency and a draft class announcement.
+* Student feedback card rendered from a template, with playback speed for voice notes and enlarged screen clips.
+* Moodle app support: note, transcript, voice note and screen clips.
+
 ## 0.3.0
 
 * Web services for the grading drawer: list snippets with placeholders filled for a student, create, change, delete and reorder snippets, class insights, and a draft course announcement about the most frequent issues.

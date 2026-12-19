@@ -1,0 +1,325 @@
+/* QuickClip grading drawer and feedback card. Colours come from Bootstrap 5.3 tokens so light and dark themes both work. */
+
+.qclip-drawer {
+    --qclip-strength-bg: var(--bs-success-bg-subtle, #d1e7dd);
+    --qclip-strength-fg: var(--bs-success-text-emphasis, #0a3622);
+    --qclip-strength-edge: var(--bs-success-border-subtle, #a3cfbb);
+    --qclip-improve-bg: var(--bs-warning-bg-subtle, #fff3cd);
+    --qclip-improve-fg: var(--bs-warning-text-emphasis, #664d03);
+    --qclip-improve-edge: var(--bs-warning-border-subtle, #ffe69c);
+    --qclip-critical-bg: var(--bs-danger-bg-subtle, #f8d7da);
+    --qclip-critical-fg: var(--bs-danger-text-emphasis, #58151c);
+    --qclip-critical-edge: var(--bs-danger-border-subtle, #f1aeb5);
+    --qclip-resource-bg: var(--bs-info-bg-subtle, #cff4fc);
+    --qclip-resource-fg: var(--bs-info-text-emphasis, #055160);
+    --qclip-resource-edge: var(--bs-info-border-subtle, #9eeaf9);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+.qclip-feedback {
+    --qclip-strength-bg: var(--bs-success-bg-subtle, #d1e7dd);
+    --qclip-strength-fg: var(--bs-success-text-emphasis, #0a3622);
+    --qclip-improve-bg: var(--bs-warning-bg-subtle, #fff3cd);
+    --qclip-improve-fg: var(--bs-warning-text-emphasis, #664d03);
+    --qclip-critical-bg: var(--bs-danger-bg-subtle, #f8d7da);
+    --qclip-critical-fg: var(--bs-danger-text-emphasis, #58151c);
+    --qclip-resource-bg: var(--bs-info-bg-subtle, #cff4fc);
+    --qclip-resource-fg: var(--bs-info-text-emphasis, #055160);
+}
+
+.qclip-drawer-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--bs-body-bg);
+    border-bottom: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.125));
+    border-radius: var(--bs-border-radius, 0.375rem) var(--bs-border-radius, 0.375rem) 0 0;
+}
+
+.qclip-drawer.qclip-collapsed .qclip-drawer-header {
+    border-bottom: 0;
+}
+
+.qclip-drawer [data-action="toggle-drawer"] .fa {
+    transition: transform 0.15s ease;
+}
+
+.qclip-drawer.qclip-collapsed [data-action="toggle-drawer"] .fa {
+    transform: rotate(180deg);
+}
+
+/* Tabs */
+.qclip-tab {
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--bs-secondary-color, inherit);
+    padding: 0.375rem 0.625rem;
+    margin-bottom: -1px;
+    font-size: 0.875rem;
+}
+
+.qclip-tab:hover {
+    color: var(--bs-body-color);
+}
+
+.qclip-tab.active {
+    color: var(--bs-primary, #0f6cbf);
+    border-bottom-color: var(--bs-primary, #0f6cbf);
+    font-weight: 600;
+}
+
+.qclip-tab:focus-visible,
+.qclip-chip:focus-visible,
+.qclip-snippet button:focus-visible {
+    outline: 2px solid var(--bs-primary, #0f6cbf);
+    outline-offset: 2px;
+}
+
+/* Search and filters */
+.qclip-search-icon {
+    position: absolute;
+    left: 0.625rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.qclip-search-input {
+    padding-left: 2rem;
+}
+
+.qclip-chip {
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    font-size: 0.8125rem;
+    padding: 0.125rem 0.625rem;
+}
+
+.qclip-chip.active {
+    background-color: var(--bs-primary, #0f6cbf);
+    border-color: var(--bs-primary, #0f6cbf);
+    color: var(--bs-white, #fff);
+}
+
+/* Snippet cards */
+.qclip-snippet-list {
+    max-height: 26rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.qclip-snippet {
+    border: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.125));
+    border-left-width: 4px;
+    background-color: var(--bs-body-bg);
+    transition: box-shadow 0.15s ease;
+}
+
+.qclip-snippet:hover {
+    box-shadow: 0 0.125rem 0.375rem rgba(0, 0, 0, 0.08);
+}
+
+.qclip-snippet.qclip-cat-strength {
+    border-left-color: var(--qclip-strength-edge);
+}
+
+.qclip-snippet.qclip-cat-improve {
+    border-left-color: var(--qclip-improve-edge);
+}
+
+.qclip-snippet.qclip-cat-critical {
+    border-left-color: var(--qclip-critical-edge);
+}
+
+.qclip-snippet.qclip-cat-resource {
+    border-left-color: var(--qclip-resource-edge);
+}
+
+.qclip-snippet.qclip-used {
+    background-color: var(--bs-tertiary-bg, transparent);
+}
+
+.qclip-snippet-text p:last-child {
+    margin-bottom: 0;
+}
+
+.qclip-min-w-0 {
+    min-width: 0;
+}
+
+.qclip-snippet-text {
+    overflow-wrap: anywhere;
+}
+
+/* Category pills, shared with the student card */
+.qclip-pill {
+    font-weight: 600;
+}
+
+.qclip-pill-strength {
+    background-color: var(--qclip-strength-bg);
+    color: var(--qclip-strength-fg);
+}
+
+.qclip-pill-improve {
+    background-color: var(--qclip-improve-bg);
+    color: var(--qclip-improve-fg);
+}
+
+.qclip-pill-critical {
+    background-color: var(--qclip-critical-bg);
+    color: var(--qclip-critical-fg);
+}
+
+.qclip-pill-resource {
+    background-color: var(--qclip-resource-bg);
+    color: var(--qclip-resource-fg);
+}
+
+.qclip-delta {
+    color: var(--bs-body-color);
+}
+
+/* Voice recorder */
+.qclip-waveform {
+    width: 100%;
+    min-width: 4rem;
+    height: 36px;
+    color: var(--bs-primary, #0f6cbf);
+}
+
+.qclip-is-recording .qclip-waveform {
+    color: var(--bs-danger, #ca3120);
+}
+
+.qclip-record.qclip-recording {
+    background-color: var(--bs-danger, #ca3120);
+    border-color: var(--bs-danger, #ca3120);
+    color: var(--bs-white, #fff);
+}
+
+.qclip-record.qclip-recording .fa {
+    animation: qclip-pulse 1s ease-in-out infinite;
+}
+
+@keyframes qclip-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.qclip-audio {
+    max-width: 100%;
+    height: 2.5rem;
+}
+
+/* Screen clips */
+.qclip-canvas-wrap {
+    overflow: auto;
+    max-height: 32rem;
+    background-color: var(--bs-tertiary-bg, transparent);
+}
+
+.qclip-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.qclip-clip {
+    width: 7.5rem;
+    height: 5rem;
+    object-fit: cover;
+}
+
+.qclip-clip-item .qclip-remove {
+    background-color: var(--bs-body-bg);
+    line-height: 1;
+}
+
+/* Class pulse */
+.qclip-bar {
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background-color: var(--bs-secondary-bg, rgba(0, 0, 0, 0.08));
+    overflow: hidden;
+}
+
+.qclip-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 0.25rem;
+    background-color: var(--bs-warning, #f0ad4e);
+}
+
+.qclip-bar-fill.qclip-bar-critical {
+    background-color: var(--bs-danger, #ca3120);
+}
+
+/* Save to QuickClip on selected text */
+.qclip-selection-button {
+    position: fixed;
+    z-index: 1060;
+}
+
+/* Student card */
+.qclip-feedback .qclip-clip-link {
+    display: inline-block;
+}
+
+.qclip-transcript summary {
+    cursor: pointer;
+}
+
+.qclip-transcript-text {
+    white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .qclip-record.qclip-recording .fa {
+        animation: none;
+    }
+
+    .qclip-snippet,
+    .qclip-drawer [data-action="toggle-drawer"] .fa {
+        transition: none;
+    }
+}
+
+/* Moodle 4.5 ships Bootstrap 4, which lacks a few Bootstrap 5 helpers used in the drawer and the card. */
+.qclip-drawer .visually-hidden,
+.qclip-feedback .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.qclip-drawer .gap-1,
+.qclip-feedback .gap-1 {
+    gap: 0.25rem;
+}
+
+.qclip-drawer .gap-2,
+.qclip-feedback .gap-2 {
+    gap: 0.5rem;
+}
+
+.qclip-drawer .ms-auto {
+    margin-left: auto;
+}
+
+.qclip-drawer .text-body-secondary,
+.qclip-feedback .text-body-secondary {
+    color: var(--bs-secondary-color, #6a737b);
+}

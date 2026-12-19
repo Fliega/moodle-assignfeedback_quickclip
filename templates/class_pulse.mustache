@@ -1,0 +1,131 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/class_pulse
+
+    Class pulse tab of the grading drawer: summary, most frequent issues and grader consistency.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-action="draft-announcement", data-action="refresh-pulse".
+
+    Context variables required for this template:
+    * enabled - Whether class insights are on for the site.
+    * summary - {students, uses, snippets, graders}.
+    * hasissues, issues - [{title, categoryname, category, students, share}].
+    * hasgraders, graders - [{fullname, students, perstudent, avgdelta, flagged}].
+
+    Example context (json):
+    {
+        "enabled": true,
+        "summary": {"students": 18, "uses": 64, "snippets": 11, "graders": 2},
+        "hasissues": true,
+        "issues": [
+            {"title": "Unbalanced tree", "category": "critical", "categoryname": "Critical error", "students": 9, "share": 50},
+            {"title": "Missing docstrings", "category": "improve", "categoryname": "Needs work", "students": 6, "share": 33}
+        ],
+        "hasgraders": true,
+        "graders": [
+            {"fullname": "Jonas Becker", "students": 10, "perstudent": "3.4", "avgdelta": "-1.2", "flagged": false},
+            {"fullname": "Amelia Clarke", "students": 8, "perstudent": "3.6", "avgdelta": "-3.1", "flagged": true}
+        ]
+    }
+}}
+<div class="qclip-pulse">
+    {{^enabled}}
+    <p class="text-body-secondary small mb-0">{{#str}}pulsedisabled, assignfeedback_quickclip{{/str}}</p>
+    {{/enabled}}
+    {{#enabled}}
+    <div class="row g-2 mb-3 text-center">
+        <div class="col-4">
+            <div class="border rounded p-2 bg-body-tertiary">
+                <div class="fs-5 fw-semibold">{{summary.students}}</div>
+                <div class="small text-body-secondary">{{#str}}pulsestudents, assignfeedback_quickclip{{/str}}</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="border rounded p-2 bg-body-tertiary">
+                <div class="fs-5 fw-semibold">{{summary.uses}}</div>
+                <div class="small text-body-secondary">{{#str}}pulseuses, assignfeedback_quickclip{{/str}}</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="border rounded p-2 bg-body-tertiary">
+                <div class="fs-5 fw-semibold">{{summary.graders}}</div>
+                <div class="small text-body-secondary">{{#str}}pulsegraders, assignfeedback_quickclip{{/str}}</div>
+            </div>
+        </div>
+    </div>
+    <h4 class="h6">{{#str}}pulsetopissues, assignfeedback_quickclip{{/str}}</h4>
+    {{^hasissues}}
+    <p class="text-body-secondary small">{{#str}}pulsenoissues, assignfeedback_quickclip{{/str}}</p>
+    {{/hasissues}}
+    {{#hasissues}}
+    <ol class="list-unstyled mb-3">
+        {{#issues}}
+        <li class="mb-2">
+            <div class="d-flex justify-content-between small gap-2">
+                <span class="fw-semibold">{{title}}</span>
+                <span class="text-body-secondary text-nowrap">{{#str}}pulseshare, assignfeedback_quickclip, { "students": {{students}}, "share": {{share}} }{{/str}}</span>
+            </div>
+            <div class="qclip-bar mt-1" role="img" aria-label="{{#str}}pulseshare, assignfeedback_quickclip, { "students": {{students}}, "share": {{share}} }{{/str}}">
+                <span class="qclip-bar-fill qclip-bar-{{category}}" style="width: {{share}}%"></span>
+            </div>
+        </li>
+        {{/issues}}
+    </ol>
+    <button type="button" class="btn btn-primary btn-sm mb-3" data-action="draft-announcement">
+        <i class="fa fa-bullhorn" aria-hidden="true"></i> {{#str}}draftannouncement, assignfeedback_quickclip{{/str}}
+    </button>
+    {{/hasissues}}
+    {{#hasgraders}}
+    <h4 class="h6">{{#str}}pulseconsistency, assignfeedback_quickclip{{/str}}</h4>
+    <div class="table-responsive">
+        <table class="table table-sm small mb-2">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}}pulsegrader, assignfeedback_quickclip{{/str}}</th>
+                    <th scope="col" class="text-end">{{#str}}pulsestudents, assignfeedback_quickclip{{/str}}</th>
+                    <th scope="col" class="text-end">{{#str}}pulseperstudent, assignfeedback_quickclip{{/str}}</th>
+                    <th scope="col" class="text-end">{{#str}}pulseavgdelta, assignfeedback_quickclip{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#graders}}
+                <tr>
+                    <td>
+                        {{fullname}}
+                        {{#flagged}}
+                        <span class="badge text-bg-warning ms-1">{{#str}}pulseflagged, assignfeedback_quickclip{{/str}}</span>
+                        {{/flagged}}
+                    </td>
+                    <td class="text-end">{{students}}</td>
+                    <td class="text-end">{{perstudent}}</td>
+                    <td class="text-end">{{avgdelta}}</td>
+                </tr>
+                {{/graders}}
+            </tbody>
+        </table>
+    </div>
+    {{/hasgraders}}
+    <button type="button" class="btn btn-link btn-sm px-0" data-action="refresh-pulse">
+        <i class="fa fa-rotate" aria-hidden="true"></i> {{#str}}refresh{{/str}}
+    </button>
+    {{/enabled}}
+</div>

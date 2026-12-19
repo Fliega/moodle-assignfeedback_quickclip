@@ -1,0 +1,9 @@
+/* QuickClip feedback in the Moodle app. */
+.addon-assignfeedback-quickclip .qclip-mobile-heading {
+    font-weight: 600;
+    margin: 12px 16px 4px;
+}
+
+.addon-assignfeedback-quickclip .qclip-mobile-transcript {
+    white-space: pre-line;
+}

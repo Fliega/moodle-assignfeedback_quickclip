@@ -1,0 +1,121 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/snippet_form
+
+    Body of the add and edit snippet dialogue.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="snippet-form", data-placeholder on the placeholder buttons.
+
+    Context variables required for this template:
+    * id - Unique id prefix.
+    * title, body, pointdelta - Current values.
+    * isnew - Whether a new snippet is created; only then the library can be chosen.
+    * scopes - Libraries the grader can add to [{scope, name, selected}].
+    * categories - [{key, name, selected}].
+    * hotkeys - [{value, selected}] for slots 1 to 9.
+    * hascriteria, criteria - [{id, name, selected}].
+    * deltas - Whether point adjustments change the grade in this assignment.
+    * placeholders - [{name}].
+
+    Example context (json):
+    {
+        "id": "qclip-form-example",
+        "title": "Edge cases",
+        "body": "Check how your tree handles duplicate keys.",
+        "pointdelta": "-1",
+        "isnew": true,
+        "scopes": [{"scope": "user", "name": "My snippets", "selected": true}],
+        "categories": [{"key": "improve", "name": "Needs work", "selected": true}],
+        "hotkeys": [{"value": 1, "selected": false}, {"value": 2, "selected": true}],
+        "hascriteria": true,
+        "criteria": [{"id": 3, "name": "Correctness", "selected": false}],
+        "deltas": true,
+        "placeholders": [{"name": "firstname"}, {"name": "grade"}]
+    }
+}}
+<form class="qclip-snippet-form" data-region="snippet-form" novalidate>
+    <div class="mb-3">
+        <label class="form-label" for="{{id}}-title">{{#str}}snippettitle, assignfeedback_quickclip{{/str}}</label>
+        <input type="text" class="form-control" id="{{id}}-title" name="title" value="{{title}}" maxlength="255" required>
+        <div class="invalid-feedback">{{#str}}errortitle, assignfeedback_quickclip{{/str}}</div>
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="{{id}}-body">{{#str}}snippetbody, assignfeedback_quickclip{{/str}}</label>
+        <textarea class="form-control" id="{{id}}-body" name="body" rows="4" required
+            aria-describedby="{{id}}-placeholders">{{body}}</textarea>
+        <div class="invalid-feedback">{{#str}}errorbodyshort, assignfeedback_quickclip{{/str}}</div>
+        <div class="d-flex flex-wrap align-items-center gap-1 mt-1" id="{{id}}-placeholders">
+            <span class="small text-body-secondary">{{#str}}placeholders, assignfeedback_quickclip{{/str}}</span>
+            {{#placeholders}}
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-placeholder="{{name}}">{{name}}</button>
+            {{/placeholders}}
+        </div>
+    </div>
+    <div class="row g-2">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="{{id}}-category">{{#str}}snippetcategory, assignfeedback_quickclip{{/str}}</label>
+            <select class="form-select" id="{{id}}-category" name="category">
+                {{#categories}}
+                <option value="{{key}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+                {{/categories}}
+            </select>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="{{id}}-scope">{{#str}}snippetscope, assignfeedback_quickclip{{/str}}</label>
+            <select class="form-select" id="{{id}}-scope" name="scope"{{^isnew}} disabled{{/isnew}}>
+                {{#scopes}}
+                <option value="{{scope}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+                {{/scopes}}
+            </select>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="{{id}}-delta">{{#str}}snippetdelta, assignfeedback_quickclip{{/str}}</label>
+            <input type="number" class="form-control" id="{{id}}-delta" name="pointdelta" value="{{pointdelta}}"
+                step="0.25" min="-1000" max="1000" aria-describedby="{{id}}-delta-help">
+            <div class="form-text" id="{{id}}-delta-help">
+                {{#deltas}}{{#str}}snippetdelta_on, assignfeedback_quickclip{{/str}}{{/deltas}}
+                {{^deltas}}{{#str}}snippetdelta_off, assignfeedback_quickclip{{/str}}{{/deltas}}
+            </div>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="{{id}}-hotkey">{{#str}}snippethotkey, assignfeedback_quickclip{{/str}}</label>
+            <select class="form-select" id="{{id}}-hotkey" name="hotkey">
+                <option value="">{{#str}}none{{/str}}</option>
+                {{#hotkeys}}
+                <option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}}</option>
+                {{/hotkeys}}
+            </select>
+        </div>
+        {{#hascriteria}}
+        <div class="col-12 mb-3">
+            <label class="form-label" for="{{id}}-criterion">{{#str}}snippetcriterion, assignfeedback_quickclip{{/str}}</label>
+            <select class="form-select" id="{{id}}-criterion" name="criterionid">
+                <option value="">{{#str}}none{{/str}}</option>
+                {{#criteria}}
+                <option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+                {{/criteria}}
+            </select>
+        </div>
+        {{/hascriteria}}
+    </div>
+    <div class="alert alert-danger small mb-0" data-region="form-error" role="alert" hidden></div>
+</form>

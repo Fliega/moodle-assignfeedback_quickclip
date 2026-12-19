@@ -1,0 +1,289 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/grader_drawer
+
+    QuickClip drawer in the grading form: snippets, voice notes and screen clips, rubric shortcuts and class pulse.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="qclip-drawer" and the data-region and data-action attributes inside it.
+
+    Context variables required for this template:
+    * id - Unique id of the drawer.
+    * cmid, contextid, userid, gradeid - Assignment, student and grade.
+    * destination - card or comments.
+    * deltas, voice, clips, media, uploads, analytics, hascriteria - Feature switches.
+    * uploadrepoid, maxbytes, maxclips, maxduration, maxdurationlabel - Upload limits.
+    * criteria - Rubric or marking guide criteria [{id, name}].
+    * categories - Snippet categories [{key, name}].
+
+    Example context (json):
+    {
+        "id": "qclip-drawer-example",
+        "cmid": 12,
+        "contextid": 48,
+        "userid": 7,
+        "gradeid": 31,
+        "destination": "card",
+        "deltas": true,
+        "voice": true,
+        "clips": true,
+        "media": true,
+        "uploads": true,
+        "uploadrepoid": 4,
+        "maxbytes": 2097152,
+        "maxclips": 5,
+        "maxduration": 90,
+        "maxdurationlabel": "1:30",
+        "analytics": true,
+        "hascriteria": true,
+        "criteria": [{"id": 3, "name": "Correctness"}, {"id": 4, "name": "Code style"}],
+        "categories": [
+            {"key": "strength", "name": "Strength"},
+            {"key": "improve", "name": "Needs work"},
+            {"key": "critical", "name": "Critical error"},
+            {"key": "resource", "name": "Resource"}
+        ]
+    }
+}}
+<section class="qclip-drawer card mb-3" id="{{id}}" data-region="qclip-drawer"
+    data-cmid="{{cmid}}" data-contextid="{{contextid}}" data-userid="{{userid}}" data-gradeid="{{gradeid}}"
+    data-destination="{{destination}}" data-deltas="{{#deltas}}1{{/deltas}}{{^deltas}}0{{/deltas}}"
+    data-uploadrepoid="{{uploadrepoid}}" data-maxbytes="{{maxbytes}}" data-maxclips="{{maxclips}}"
+    data-maxduration="{{maxduration}}" aria-labelledby="{{id}}-title">
+    <div class="qclip-drawer-header d-flex align-items-center gap-2 px-3 py-2">
+        <h3 class="h6 mb-0 flex-grow-1 d-flex align-items-center gap-2" id="{{id}}-title">
+            <i class="fa fa-paperclip" aria-hidden="true"></i>{{#str}}drawertitle, assignfeedback_quickclip{{/str}}
+        </h3>
+        <button type="button" class="btn btn-primary btn-sm" data-action="add-snippet">
+            <i class="fa fa-plus" aria-hidden="true"></i> {{#str}}addsnippet, assignfeedback_quickclip{{/str}}
+        </button>
+        <button type="button" class="btn btn-link btn-sm text-body-secondary px-1" data-action="toggle-drawer"
+            aria-expanded="true" aria-controls="{{id}}-body" title="{{#str}}collapsedrawer, assignfeedback_quickclip{{/str}}">
+            <i class="fa fa-chevron-up" aria-hidden="true"></i>
+            <span class="visually-hidden">{{#str}}collapsedrawer, assignfeedback_quickclip{{/str}}</span>
+        </button>
+    </div>
+    <div class="qclip-drawer-body p-3" id="{{id}}-body" data-region="drawer-body">
+        <div class="qclip-tabs d-flex flex-wrap gap-1 mb-3 border-bottom" role="tablist"
+            aria-label="{{#str}}drawertitle, assignfeedback_quickclip{{/str}}">
+            <button type="button" class="qclip-tab active" role="tab" id="{{id}}-tab-snippets"
+                aria-controls="{{id}}-pane-snippets" aria-selected="true" data-tab="snippets">
+                <i class="fa fa-file-lines" aria-hidden="true"></i> {{#str}}tabsnippets, assignfeedback_quickclip{{/str}}
+            </button>
+            {{#media}}
+            <button type="button" class="qclip-tab" role="tab" id="{{id}}-tab-media" tabindex="-1"
+                aria-controls="{{id}}-pane-media" aria-selected="false" data-tab="media">
+                <i class="fa fa-wave-square" aria-hidden="true"></i> {{#str}}tabmedia, assignfeedback_quickclip{{/str}}
+            </button>
+            {{/media}}
+            {{#hascriteria}}
+            <button type="button" class="qclip-tab" role="tab" id="{{id}}-tab-rubric" tabindex="-1"
+                aria-controls="{{id}}-pane-rubric" aria-selected="false" data-tab="rubric">
+                <i class="fa fa-table-cells" aria-hidden="true"></i> {{#str}}tabrubric, assignfeedback_quickclip{{/str}}
+            </button>
+            {{/hascriteria}}
+            {{#analytics}}
+            <button type="button" class="qclip-tab" role="tab" id="{{id}}-tab-pulse" tabindex="-1"
+                aria-controls="{{id}}-pane-pulse" aria-selected="false" data-tab="pulse">
+                <i class="fa fa-chart-simple" aria-hidden="true"></i> {{#str}}tabpulse, assignfeedback_quickclip{{/str}}
+            </button>
+            {{/analytics}}
+        </div>
+
+        <div class="qclip-pane" role="tabpanel" id="{{id}}-pane-snippets" aria-labelledby="{{id}}-tab-snippets"
+            data-pane="snippets">
+            <div class="qclip-search position-relative mb-2">
+                <label class="visually-hidden" for="{{id}}-search">{{#str}}searchsnippets, assignfeedback_quickclip{{/str}}</label>
+                <i class="fa fa-magnifying-glass qclip-search-icon text-body-secondary" aria-hidden="true"></i>
+                <input type="search" class="form-control form-control-sm qclip-search-input" id="{{id}}-search" data-region="search"
+                    autocomplete="off" placeholder="{{#str}}searchplaceholder, assignfeedback_quickclip{{/str}}"
+                    aria-controls="{{id}}-list" aria-describedby="{{id}}-shortcuts">
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                <div class="d-flex flex-wrap gap-1 flex-grow-1" role="group"
+                    aria-label="{{#str}}filtercategory, assignfeedback_quickclip{{/str}}" data-region="filters">
+                    <button type="button" class="btn btn-sm rounded-pill qclip-chip active" data-filter="all" aria-pressed="true">
+                        {{#str}}filterall, assignfeedback_quickclip{{/str}} <span data-count="all"></span>
+                    </button>
+                    {{#categories}}
+                    <button type="button" class="btn btn-sm rounded-pill qclip-chip qclip-chip-{{key}}" data-filter="{{key}}"
+                        aria-pressed="false">
+                        {{name}} <span data-count="{{key}}"></span>
+                    </button>
+                    {{/categories}}
+                </div>
+                <label class="visually-hidden" for="{{id}}-scope">{{#str}}filterscope, assignfeedback_quickclip{{/str}}</label>
+                <select class="form-select form-select-sm w-auto" id="{{id}}-scope" data-region="scope-filter">
+                    <option value="">{{#str}}scopeall, assignfeedback_quickclip{{/str}}</option>
+                </select>
+            </div>
+            <div class="qclip-snippet-list" id="{{id}}-list" data-region="snippet-list" aria-busy="true">
+                <div class="text-body-secondary small py-3 text-center" data-region="loading">
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    {{#str}}loadingsnippets, assignfeedback_quickclip{{/str}}
+                </div>
+            </div>
+            <p class="text-body-secondary small mt-2 mb-0" id="{{id}}-shortcuts">
+                {{#str}}shortcuthint, assignfeedback_quickclip{{/str}}
+            </p>
+        </div>
+
+        {{#media}}
+        <div class="qclip-pane" role="tabpanel" id="{{id}}-pane-media" aria-labelledby="{{id}}-tab-media" data-pane="media" hidden>
+            {{#voice}}
+            <div class="qclip-voice mb-3" data-region="voice">
+                <h4 class="h6 d-flex align-items-center gap-2">
+                    <i class="fa fa-microphone" aria-hidden="true"></i>{{#str}}voicenote, assignfeedback_quickclip{{/str}}
+                </h4>
+                {{#uploads}}
+                <div class="qclip-recorder border rounded p-2 mb-2" data-region="recorder">
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm qclip-record" data-action="record"
+                            aria-pressed="false" title="{{#str}}recordshortcut, assignfeedback_quickclip{{/str}}">
+                            <i class="fa fa-circle" aria-hidden="true"></i>
+                            <span data-region="record-label">{{#str}}recordstart, assignfeedback_quickclip{{/str}}</span>
+                        </button>
+                        <canvas class="qclip-waveform flex-grow-1" data-region="waveform" height="36" aria-hidden="true"></canvas>
+                        <span class="small text-body-secondary text-nowrap" data-region="timer" role="timer" aria-live="off">
+                            0:00 / {{maxdurationlabel}}
+                        </span>
+                        <button type="button" class="btn btn-link btn-sm" data-action="cancel-recording" hidden>
+                            {{#str}}cancel{{/str}}
+                        </button>
+                    </div>
+                    <div class="mt-2" data-region="preview" hidden>
+                        <audio class="w-100 qclip-audio" controls preload="metadata" data-region="preview-audio"></audio>
+                        <div class="d-flex gap-2 mt-2">
+                            <button type="button" class="btn btn-primary btn-sm" data-action="keep-recording">
+                                <i class="fa fa-check" aria-hidden="true"></i> {{#str}}savevoicenote, assignfeedback_quickclip{{/str}}
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="discard-recording">
+                                {{#str}}recordagain, assignfeedback_quickclip{{/str}}
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="trim-recording">
+                                <i class="fa fa-scissors" aria-hidden="true"></i> {{#str}}trimsilence, assignfeedback_quickclip{{/str}}
+                            </button>
+                        </div>
+                    </div>
+                    <p class="small text-danger mb-0 mt-2" data-region="recorder-error" role="alert" hidden></p>
+                </div>
+                {{/uploads}}
+                <div data-region="voice-files" class="mb-2"></div>
+                {{#uploads}}
+                <label class="btn btn-link btn-sm px-0 mb-2" for="{{id}}-audio-upload">
+                    <i class="fa fa-upload" aria-hidden="true"></i> {{#str}}uploadaudio, assignfeedback_quickclip{{/str}}
+                </label>
+                <input type="file" class="visually-hidden" id="{{id}}-audio-upload" data-region="audio-upload"
+                    accept="audio/webm,audio/ogg,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,.webm,.ogg,.mp3,.m4a,.wav">
+                {{/uploads}}
+                <div data-region="voice-fields"></div>
+            </div>
+            {{/voice}}
+            {{#clips}}
+            <div class="qclip-clipper" data-region="clipper">
+                <h4 class="h6 d-flex align-items-center gap-2">
+                    <i class="fa fa-crop-simple" aria-hidden="true"></i>{{#str}}screenclips, assignfeedback_quickclip{{/str}}
+                </h4>
+                {{#uploads}}
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-action="capture">
+                        <i class="fa fa-display" aria-hidden="true"></i> {{#str}}capturescreen, assignfeedback_quickclip{{/str}}
+                    </button>
+                    <label class="btn btn-link btn-sm" for="{{id}}-clip-upload">
+                        <i class="fa fa-upload" aria-hidden="true"></i> {{#str}}uploadimage, assignfeedback_quickclip{{/str}}
+                    </label>
+                    <input type="file" class="visually-hidden" id="{{id}}-clip-upload" data-region="clip-upload"
+                        accept="image/png,image/jpeg,image/webp">
+                </div>
+                <div class="qclip-annotator border rounded p-2 mb-2" data-region="annotator" hidden>
+                    <div class="d-flex flex-wrap align-items-center gap-1 mb-2" role="toolbar"
+                        aria-label="{{#str}}annotationtools, assignfeedback_quickclip{{/str}}">
+                        <button type="button" class="btn btn-outline-secondary btn-sm active" data-tool="box" aria-pressed="true">
+                            <i class="fa fa-square" aria-hidden="true"></i> {{#str}}toolbox, assignfeedback_quickclip{{/str}}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-tool="arrow" aria-pressed="false">
+                            <i class="fa fa-arrow-right" aria-hidden="true"></i> {{#str}}toolarrow, assignfeedback_quickclip{{/str}}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-tool="pen" aria-pressed="false">
+                            <i class="fa fa-pen" aria-hidden="true"></i> {{#str}}toolpen, assignfeedback_quickclip{{/str}}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-tool="crop" aria-pressed="false">
+                            <i class="fa fa-crop-simple" aria-hidden="true"></i> {{#str}}toolcrop, assignfeedback_quickclip{{/str}}
+                        </button>
+                        <button type="button" class="btn btn-link btn-sm ms-auto" data-action="undo-annotation">
+                            <i class="fa fa-rotate-left" aria-hidden="true"></i> {{#str}}undo, assignfeedback_quickclip{{/str}}
+                        </button>
+                    </div>
+                    <div class="qclip-canvas-wrap">
+                        <canvas class="qclip-canvas" data-region="canvas"
+                            aria-label="{{#str}}annotationcanvas, assignfeedback_quickclip{{/str}}" role="img"></canvas>
+                    </div>
+                    <div class="d-flex gap-2 mt-2">
+                        <button type="button" class="btn btn-primary btn-sm" data-action="attach-clip">
+                            <i class="fa fa-paperclip" aria-hidden="true"></i> {{#str}}attachclip, assignfeedback_quickclip{{/str}}
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="discard-clip">
+                            {{#str}}discard, assignfeedback_quickclip{{/str}}
+                        </button>
+                    </div>
+                </div>
+                {{/uploads}}
+                <div class="qclip-clip-list d-flex flex-wrap gap-2" data-region="clip-files"></div>
+                <div data-region="clip-fields"></div>
+            </div>
+            {{/clips}}
+            <div class="visually-hidden" data-region="media-status" role="status" aria-live="polite"></div>
+        </div>
+        {{/media}}
+
+        {{#hascriteria}}
+        <div class="qclip-pane" role="tabpanel" id="{{id}}-pane-rubric" aria-labelledby="{{id}}-tab-rubric" data-pane="rubric" hidden>
+            <p class="small text-body-secondary">{{#str}}rubricintro, assignfeedback_quickclip{{/str}}</p>
+            {{#criteria}}
+            <div class="qclip-criterion border rounded p-2 mb-2" data-criterion="{{id}}">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="fw-semibold flex-grow-1">{{name}}</span>
+                    <button type="button" class="btn btn-link btn-sm" data-action="add-criterion-snippet" data-criterionid="{{id}}">
+                        <i class="fa fa-plus" aria-hidden="true"></i> {{#str}}addsnippet, assignfeedback_quickclip{{/str}}
+                    </button>
+                </div>
+                <div data-region="criterion-snippets"></div>
+            </div>
+            {{/criteria}}
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-action="show-rubric">
+                <i class="fa fa-table-cells" aria-hidden="true"></i> {{#str}}showrubric, assignfeedback_quickclip{{/str}}
+            </button>
+        </div>
+        {{/hascriteria}}
+
+        {{#analytics}}
+        <div class="qclip-pane" role="tabpanel" id="{{id}}-pane-pulse" aria-labelledby="{{id}}-tab-pulse" data-pane="pulse" hidden>
+            <div data-region="pulse" aria-live="polite">
+                <div class="text-body-secondary small py-3 text-center">
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    {{#str}}loadingpulse, assignfeedback_quickclip{{/str}}
+                </div>
+            </div>
+        </div>
+        {{/analytics}}
+        <div class="visually-hidden" data-region="announce" role="status" aria-live="polite"></div>
+    </div>
+</section>
