@@ -35,20 +35,21 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const patterns = [
-              /^.*(?:Generated|Created) (?:with|by) \[?[A-Za-z]+ Code\]?.*$/gim,
-              /^.*https:\/\/[a-z]+\.ai\/code\b.*$/gim,
+            const drop = [
+              /(?:Generated|Created) (?:with|by) \[?[A-Za-z]+ Code\]?/i,
+              /https:\/\/[a-z]+\.ai\/code\b/i,
             ];
+            const keep = /^_Requested by \*\*/;
             const scrub = (text) => {
               if (!text) {
                 return null;
               }
-              let cleaned = text;
-              for (const pattern of patterns) {
-                cleaned = cleaned.replace(pattern, '');
+              const lines = text.split('\n');
+              const kept = lines.filter((line) => keep.test(line) || !drop.some((pattern) => pattern.test(line)));
+              if (kept.length === lines.length) {
+                return null;
               }
-              cleaned = cleaned.replace(/\n{3,}/g, '\n\n').replace(/(?:\n\s*-{3,}\s*)+$/, '').replace(/\s+$/, '');
-              return cleaned === text.replace(/\s+$/, '') ? null : cleaned;
+              return kept.join('\n').replace(/\n{3,}/g, '\n\n').replace(/(?:\n\s*-{3,}\s*)+$/, '').replace(/\s+$/, '');
             };
             const {owner, repo} = context.repo;
             const payload = context.payload;
