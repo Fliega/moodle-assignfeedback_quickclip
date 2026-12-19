@@ -2,22 +2,86 @@
 
 [![Moodle Plugin CI](https://github.com/Fliega/moodle-assignfeedback_quickclip/actions/workflows/ci.yml/badge.svg)](https://github.com/Fliega/moodle-assignfeedback_quickclip/actions/workflows/ci.yml)
 ![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange)
+![PHP 8.1 to 8.4](https://img.shields.io/badge/PHP-8.1%20to%208.4-777bb4)
 ![License GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 
-`assignfeedback_quickclip` is an assignment feedback plugin that speeds up grading. Graders insert reusable feedback snippets with the student's name already filled in, record short voice notes in the browser, and attach annotated screen clips. Students see everything together in one feedback card.
+`assignfeedback_quickclip` is an assignment feedback plugin that speeds up grading. Graders insert reusable feedback snippets with the student's name already filled in, record short voice notes in the browser, and attach annotated screen clips. Students see everything together in one feedback card, and the marking team sees which issues come up most often across the class.
 
-The plugin is in alpha. It provides the feedback type itself (a feedback note, a voice note with transcript, screen clips, per-assignment options and site defaults), the snippet library and class insights with their web services, automatic voice note transcripts, full backup and restore, the keyboard-driven grading drawer, the student feedback card and Moodle app support.
+![The QuickClip drawer in the grading panel, with two snippets inserted and the grade adjusted](docs/screenshots/grading-drawer.png)
+
+## Contents
+
+* [Features](#features)
+* [Requirements](#requirements)
+* [Installation](#installation)
+* [Grading with QuickClip](#grading-with-quickclip)
+* [What students see](#what-students-see)
+* [Configuration](#configuration)
+* [Capabilities](#capabilities)
+* [Data](#data)
+* [Voice note transcripts](#voice-note-transcripts)
+* [Web services](#web-services)
+* [Backup and restore](#backup-and-restore)
+* [Snippet placeholders](#snippet-placeholders)
+* [Privacy](#privacy)
+* [Events](#events)
+* [Testing](#testing)
+* [Limitations](#limitations)
+* [Roadmap](#roadmap)
+* [Contributing and support](#contributing-and-support)
+* [License](#license)
+
+## Features
+
+* **Snippet library** in four scopes: personal ("My snippets"), this assignment, this course and the department (course category). Each snippet has a category (Strength, Needs work, Critical error, Resource), an optional point adjustment, an optional pinned key and an optional link to a rubric or marking guide criterion.
+* **Placeholders** such as `{{firstname}}` and `{{grade}}` are filled in for the student being graded.
+* **Grading drawer** in the grading panel with fuzzy search, category and library filters, one-click insertion and keyboard shortcuts.
+* **Voice notes** recorded in the browser with a live waveform, a length limit, silence trimming and an editable transcript, optionally drafted by a Whisper-compatible speech-to-text service.
+* **Screen clips** captured from a tab or window, or uploaded, and annotated with box, arrow, pen and crop tools.
+* **Class pulse** with the most frequent issues of an assignment, grading consistency across the marking team and a draft class announcement.
+* **Feedback card** for students with category pills, the note, the voice note with playback speed, the transcript and enlarged screen clips. Also shown in the Moodle app.
+* Respects the marking workflow of the assignment, and supports backup, restore, duplication and the Privacy API.
 
 ## Requirements
 
-* Moodle 4.5 LTS or later (tested up to 5.3)
+* Moodle 4.5 LTS or later (tested up to 5.3, and against the development branch)
 * PHP 8.1 or later
+* For recording in the browser: a current version of Firefox, Chrome, Edge or Safari, and a site served over HTTPS
 
 ## Installation
 
 1. Download the latest `assignfeedback_quickclip-v<version>.zip` from the [releases page](https://github.com/Fliega/moodle-assignfeedback_quickclip/releases).
 2. In Moodle, go to *Site administration > Plugins > Install plugins* and upload the zip, or extract it to `mod/assign/feedback/quickclip` (`public/mod/assign/feedback/quickclip` on Moodle 5.1 and later).
 3. Visit *Site administration > Notifications* to finish the installation.
+4. Optional: review the site defaults under *Site administration > Plugins > Activity modules > Assignment > Feedback plugins > QuickClip Snippets & Voice*.
+
+## Grading with QuickClip
+
+1. In the assignment settings, under *Feedback types*, tick **QuickClip** and choose where snippets go: the QuickClip feedback card, or the standard feedback comments.
+2. Open a submission in the grader. The **QuickClip feedback** drawer sits in the grading panel above the QuickClip note.
+3. Search for a snippet, or filter by category or library, and select **+** to insert it. The student's name and grade are filled in, and a snippet with a point adjustment changes the grade when the assignment allows it.
+4. Add your own snippets with **Add snippet**, or select text you have written in the feedback editor and choose **Save to QuickClip**.
+5. On **Voice & clips**, record a voice note and attach annotated screen clips. They are saved with the grade.
+6. Open **Class pulse** to see the most frequent issues of the assignment and draft an announcement for the whole class.
+
+| Shortcut | Action |
+| :--- | :--- |
+| Alt+Q | Open the drawer and focus the search; Enter inserts the first match |
+| 1 to 9 | Insert the snippet pinned to that key (Alt+1 to Alt+9 inside the editor) |
+| Alt+R | Start or stop a voice note |
+| Alt+S | Save and show the next student |
+
+The **Rubric** tab appears when the assignment uses a rubric or marking guide. It groups snippets by the criterion they are linked to and jumps to the rubric.
+
+![Class pulse with the most frequent issues and grading consistency across two graders](docs/screenshots/class-pulse.png)
+
+## What students see
+
+Once feedback is released, students see a summary such as "2 feedback notes · 1 voice clip (0:38) · 1 screen clip" on the assignment page. Expanding it shows the feedback card: category pills, the note, the voice note with 1×, 1.25× and 1.5× playback speed and a collapsible transcript, and screen clips that open enlarged. With a marking workflow, nothing is shown until the feedback is released, and voice notes and screen clips cannot be downloaded before that either. The Moodle app shows the note, the transcript, the voice note and the screen clips.
+
+Snippets keep the category and point adjustment they had when the feedback was saved, so changing the library later never changes feedback a student has already received.
+
+![The feedback card on the student's assignment page](docs/screenshots/student-feedback.png)
 
 ## Configuration
 
@@ -101,33 +165,54 @@ QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, s
 | `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
 | `\assignfeedback_quickclip\event\transcript_drafted` | A voice note transcript was drafted automatically. |
 
-## Grading drawer
+## Testing
 
-The drawer sits in the QuickClip section of the grading panel and has four tabs:
+The plugin ships PHPUnit tests for the snippet library, class insights, voice note checks, web services, the transcript task, backup and restore, the renderables and the Privacy API, and Behat features for the grading drawer, the feedback card and the assignment settings. CI runs them with [moodle-plugin-ci](https://github.com/moodlehq/moodle-plugin-ci) on Moodle 4.5 to 5.3 and the development branch, with PostgreSQL, MariaDB and MySQL.
 
-* **Snippets:** fuzzy search, category and library filters, one-click insertion into the QuickClip note or, when the assignment sends snippets to feedback comments, into the feedback comments editor. Snippets carrying a point adjustment change the grade field when the assignment allows it. Snippets can be added, changed and deleted from the drawer.
-* **Voice & clips:** in-browser recording with a live waveform, the site's length limit, preview, silence trimming and an editable transcript; screen capture of a tab or window with box, arrow, pen and crop tools; uploads of existing recordings and images.
-* **Rubric:** snippets grouped by the rubric or marking guide criterion they are linked to, shown when the assignment uses one.
-* **Class pulse:** the most frequent issues, grading consistency across graders and a draft class announcement, for users with the "View class insights" capability.
+```
+vendor/bin/phpunit --testsuite assignfeedback_quickclip_testsuite
+vendor/bin/behat --config <behat_dataroot>/behatrun/behat/behat.yml --tags=@assignfeedback_quickclip
+```
 
-Selecting text in the feedback editor shows a "Save to QuickClip" button that turns the selection into a new snippet.
+Acceptance tests can create snippets and class insight data with the plugin's generator:
 
-| Shortcut | Action |
-| --- | --- |
-| Alt+Q | Open the drawer and focus the search |
-| 1 to 9 | Insert the snippet pinned to that key (Alt+1 to Alt+9 inside the editor) |
-| Alt+R | Start or stop a voice note |
-| Alt+S | Save and show the next student |
+```gherkin
+Given the following "assignfeedback_quickclip > snippets" exist:
+  | library    | owner    | course | assignment    | title             | category | body                                | hotkey | pointdelta |
+  | personal   | teacher1 |        |               | Base case missing | improve  | {{firstname}}, add a base case.     | 1      | -2         |
+  | course     | teacher1 | CS101  |               | Clear names       | strength | Well chosen variable names.         |        |            |
+  | assignment | teacher1 |        | Recursion lab | Slicing           | critical | Pass an index instead of slicing.   |        |            |
+And the following "assignfeedback_quickclip > snippet uses" exist:
+  | assignment    | snippet           | student  | grader   |
+  | Recursion lab | Base case missing | student1 | teacher1 |
+```
 
-Students see a feedback card with category pills, the note, the voice note with 1×, 1.25× and 1.5× playback speed and a collapsible transcript, and screen clips that open enlarged. The Moodle app shows the note, the transcript, the voice note and the screen clips.
+The library is `personal` (with `owner`), `assignment` (activity name), `course` (short name) or `department` (category idnumber in `department`). The steps `I expand the QuickClip feedback`, `the QuickClip note should contain "..."` and `the feedback comments should contain "..."`, and the selectors `"QuickClip feedback" "assignfeedback_quickclip > drawer"` and `"<title>" "assignfeedback_quickclip > snippet"`, are available to other plugins' features.
+
+## Limitations
+
+* Recording needs a secure (HTTPS) site and microphone or screen sharing permission in the browser. Graders can always upload an existing recording or image instead.
+* Recordings and clips are added through Moodle's upload repository. When that repository is disabled, the drawer shows the standard file pickers.
+* Point adjustments apply to simple direct grading. With a rubric or marking guide they are shown on the snippet but do not change the grade.
+* Moodle's AI subsystem has no speech-to-text action in 4.5 to 5.3, so automatic transcripts need a separate Whisper-compatible service.
+* Personal, course and department snippets are not part of an assignment backup. Restored feedback keeps its text and categories either way.
 
 ## Roadmap
 
-* Behat scenarios for the drawer and the feedback card
-* Screenshots and a full user guide
+* Reorder snippets by drag and drop in the drawer, with a keyboard "Move to" alternative
+* Share and import snippet libraries between courses as a file
+* Report builder source for snippet use across a course or category
+* Text and voice feedback templates per rubric level
+* Speech-to-text through Moodle's AI subsystem once it offers such an action
+
+## Contributing and support
+
+Bug reports and feature requests are welcome in the [issue tracker](https://github.com/Fliega/moodle-assignfeedback_quickclip/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose a change, [SUPPORT.md](SUPPORT.md) for where to ask questions and [SECURITY.md](SECURITY.md) for reporting a vulnerability privately.
 
 ## License
 
 Copyright 2026 Fliega. Licensed under the [GNU General Public License v3 or later](LICENSE).
+
+Developed and maintained by [Fliega](https://github.com/Fliega).
 
 Use at your own risk.

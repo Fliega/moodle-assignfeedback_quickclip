@@ -2,6 +2,15 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.5.0
+
+* Behat features for the grading drawer (insertion with placeholders, search and filters, keyboard shortcuts, point adjustments, feedback comments as destination, adding, changing and deleting snippets, permissions, class pulse, collapsed state), the student feedback card (category pills, transcript, marking workflow release, frozen snippet categories) and the assignment settings.
+* Behat data generator for snippets and snippet use, the steps `I expand the QuickClip feedback`, `the QuickClip note should contain` and `the feedback comments should contain`, and the selectors `assignfeedback_quickclip > drawer` and `assignfeedback_quickclip > snippet`.
+* The search icon no longer overlaps the search text on Moodle 4.5.
+* The record button keeps its label on one line, and the transcript field spans the drawer.
+* Full README with screenshots, a grading guide, limitations and testing notes.
+* Maturity raised to beta.
+
 ## 0.4.0
 
 * Grading drawer in the QuickClip section of the grading panel with Snippets, Voice & clips, Rubric and Class pulse tabs.
