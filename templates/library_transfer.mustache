@@ -1,0 +1,104 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_quickclip/library_transfer
+
+    Body of the "Export or import snippets" dialogue: pick a library, download it as a file, or import a file
+    into it by merging or replacing.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region="transfer-library", "import-denied", "import-form", "import-file", "import-preview", "import-error".
+    * data-action="export-library", "import-library".
+    * name="mode" on the import mode radios.
+
+    Context variables required for this template:
+    * id - Unique id prefix.
+    * scopes - Libraries of this assignment [{scope, name, canmanage, selected}].
+    * maxsnippets - Most snippets one file may hold.
+
+    Example context (json):
+    {
+        "id": "qclip-transfer-example",
+        "maxsnippets": 500,
+        "scopes": [
+            {"scope": "user", "name": "My snippets", "canmanage": true, "selected": true},
+            {"scope": "assign", "name": "This assignment", "canmanage": true, "selected": false},
+            {"scope": "course", "name": "This course", "canmanage": true, "selected": false},
+            {"scope": "category", "name": "Department", "canmanage": false, "selected": false}
+        ]
+    }
+}}
+<div class="qclip-transfer" data-region="library-transfer">
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{id}}-library">{{#str}}snippetscope, assignfeedback_quickclip{{/str}}</label>
+        <select class="form-select" id="{{id}}-library" data-region="transfer-library">
+            {{#scopes}}
+            <option value="{{scope}}" data-canmanage="{{#canmanage}}1{{/canmanage}}{{^canmanage}}0{{/canmanage}}"{{#selected}} selected{{/selected}}>{{name}}</option>
+            {{/scopes}}
+        </select>
+    </div>
+
+    <section class="border rounded p-3 mb-3" aria-labelledby="{{id}}-export-title">
+        <h4 class="h6 d-flex align-items-center gap-2" id="{{id}}-export-title">
+            <i class="fa fa-download" aria-hidden="true"></i>{{#str}}exportheading, assignfeedback_quickclip{{/str}}
+        </h4>
+        <p class="small text-body-secondary">{{#str}}exportintro, assignfeedback_quickclip{{/str}}</p>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-action="export-library">
+            {{#str}}exportbutton, assignfeedback_quickclip{{/str}}
+        </button>
+    </section>
+
+    <section class="border rounded p-3" aria-labelledby="{{id}}-import-title">
+        <h4 class="h6 d-flex align-items-center gap-2" id="{{id}}-import-title">
+            <i class="fa fa-upload" aria-hidden="true"></i>{{#str}}importheading, assignfeedback_quickclip{{/str}}
+        </h4>
+        <p class="small text-body-secondary mb-0" data-region="import-denied" hidden>
+            {{#str}}importnopermission, assignfeedback_quickclip{{/str}}
+        </p>
+        <div data-region="import-form">
+            <div class="mb-3">
+                <label class="form-label" for="{{id}}-file">{{#str}}importfile, assignfeedback_quickclip{{/str}}</label>
+                <input type="file" class="form-control form-control-sm" id="{{id}}-file" data-region="import-file"
+                    accept=".json,application/json" aria-describedby="{{id}}-file-help">
+                <div class="form-text" id="{{id}}-file-help">{{#str}}importfilehelp, assignfeedback_quickclip, {{maxsnippets}}{{/str}}</div>
+            </div>
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6 mb-1">{{#str}}importmode, assignfeedback_quickclip{{/str}}</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="mode" value="merge" id="{{id}}-merge" checked
+                        aria-describedby="{{id}}-merge-help">
+                    <label class="form-check-label" for="{{id}}-merge">{{#str}}importmerge, assignfeedback_quickclip{{/str}}</label>
+                    <div class="form-text mt-0" id="{{id}}-merge-help">{{#str}}importmergedesc, assignfeedback_quickclip{{/str}}</div>
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="radio" name="mode" value="replace" id="{{id}}-replace"
+                        aria-describedby="{{id}}-replace-help">
+                    <label class="form-check-label" for="{{id}}-replace">{{#str}}importreplace, assignfeedback_quickclip{{/str}}</label>
+                    <div class="form-text mt-0" id="{{id}}-replace-help">{{#str}}importreplacedesc, assignfeedback_quickclip{{/str}}</div>
+                </div>
+            </fieldset>
+            <div class="alert alert-info small py-2 mb-2" data-region="import-preview" role="status" aria-live="polite" hidden></div>
+            <div class="alert alert-danger small py-2 mb-2" data-region="import-error" role="alert" hidden></div>
+            <button type="button" class="btn btn-primary btn-sm" data-action="import-library" disabled>
+                {{#str}}importbutton, assignfeedback_quickclip{{/str}}
+            </button>
+        </div>
+    </section>
+</div>

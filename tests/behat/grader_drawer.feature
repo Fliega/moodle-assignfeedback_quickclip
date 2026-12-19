@@ -210,3 +210,51 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And I reload the page
     And "QuickClip feedback" "assignfeedback_quickclip > drawer" should exist
     And I should not see "Base case missing" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+
+  Scenario: Merge a library file into the assignment library
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    When I click on "Export or import snippets" "button"
+    Then "Export or import snippets" "dialogue" should be visible
+    And I set the field "Library" in the "Export or import snippets" "dialogue" to "This assignment"
+    And I choose the QuickClip library file "mod/assign/feedback/quickclip/tests/fixtures/recursion_library.json"
+    And I should see "In the file: 3. New: 2 · Changed: 0 · Already in the library: 1." in the "Export or import snippets" "dialogue"
+    And I click on "Import" "button" in the "Export or import snippets" "dialogue"
+    And "Export or import snippets" "dialogue" should not exist
+    And I should see "Lukas, Python stops at about 1000 nested calls." in the "Stack overflow risk" "assignfeedback_quickclip > snippet"
+    And I should see "Key 2" in the "Stack overflow risk" "assignfeedback_quickclip > snippet"
+    And I should see "Memoise repeated calls" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I should see "Base case missing" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+
+  Scenario: Replacing a library shows the deletions before importing
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    When I click on "Export or import snippets" "button"
+    And I set the field "Library" in the "Export or import snippets" "dialogue" to "This course"
+    And I click on "Replace" "radio" in the "Export or import snippets" "dialogue"
+    And I choose the QuickClip library file "mod/assign/feedback/quickclip/tests/fixtures/recursion_library.json"
+    Then I should see "In the file: 3. New: 3 · Changed: 0 · Already in the library: 0." in the "Export or import snippets" "dialogue"
+    And I should see "Not in the file, so deleted: 2." in the "Export or import snippets" "dialogue"
+    And I click on "Import" "button" in the "Export or import snippets" "dialogue"
+    And "Export or import snippets" "dialogue" should not exist
+    And I should see "Memoise repeated calls" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I should not see "Recursion visualiser" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I should not see "Clear variable names" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+
+  Scenario: Non-editing teachers can export a shared library but not import into it
+    Given the following "users" exist:
+      | username | firstname | lastname | email               |
+      | marker1  | Jonas     | Keller   | marker1@example.com |
+    And the following "course enrolments" exist:
+      | user    | course | role    |
+      | marker1 | CS101  | teacher |
+    And I am on the "Recursion lab" Activity page logged in as marker1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    When I click on "Export or import snippets" "button"
+    And I set the field "Library" in the "Export or import snippets" "dialogue" to "This course"
+    Then I should see "You can export this library, but only graders who manage it can import into it." in the "Export or import snippets" "dialogue"
+    And "Download file" "button" in the "Export or import snippets" "dialogue" should be visible
+    And "Import" "button" in the "Export or import snippets" "dialogue" should not be visible

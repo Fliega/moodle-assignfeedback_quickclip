@@ -57,6 +57,21 @@ $functions = [
         'capabilities' => 'mod/assign:grade, assignfeedback/quickclip:manageownsnippets, '
             . 'assignfeedback/quickclip:managesharedsnippets, assignfeedback/quickclip:managecategorysnippets',
     ],
+    'assignfeedback_quickclip_export_library' => [
+        'classname' => \assignfeedback_quickclip\external\export_library::class,
+        'description' => 'Exports the snippets of one library as a file.',
+        'type' => 'read',
+        'ajax' => true,
+        'capabilities' => 'mod/assign:grade',
+    ],
+    'assignfeedback_quickclip_import_library' => [
+        'classname' => \assignfeedback_quickclip\external\import_library::class,
+        'description' => 'Imports a library file into one snippet library, merging or replacing.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'mod/assign:grade, assignfeedback/quickclip:manageownsnippets, '
+            . 'assignfeedback/quickclip:managesharedsnippets, assignfeedback/quickclip:managecategorysnippets',
+    ],
     'assignfeedback_quickclip_get_analytics' => [
         'classname' => \assignfeedback_quickclip\external\get_analytics::class,
         'description' => 'Returns the class insights of an assignment.',

@@ -2,6 +2,13 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.7.0
+
+* Export and import snippet libraries. **Export or import snippets** in the grading drawer downloads any library you see as a JSON file, and imports such a file into a library you manage.
+* Two import modes: **Merge** adds snippets with new titles and keeps the rest, **Replace** makes the library match the file, updating snippets with the same title in place so their class insight counts stay. Before importing, the dialogue shows how many snippets will be added, changed and deleted.
+* Files carry no student, grader, course or site details. Linked rubric and marking guide criteria travel by name and are linked again where the receiving assignment has a criterion of that name. Invalid files are refused as a whole, naming the snippet at fault.
+* New web services `assignfeedback_quickclip_export_library` and `assignfeedback_quickclip_import_library`, and events `library_exported` and `library_imported`.
+
 ## 0.6.0
 
 * Reorder snippets in the grading drawer: drag a snippet by its handle, or use **Move snippet** to pick its new place from a list. Alt+Up and Alt+Down on the move button move a snippet one place. The new order is shown at once, saved for everyone who uses the library, and announced to screen readers.

@@ -16,7 +16,7 @@
 /**
  * QuickClip grading drawer: snippet library with fuzzy search, keyboard shortcuts,
  * insertion into the feedback editor, point adjustments, "Save to QuickClip" on selection,
- * reordering by drag and drop or the "Move snippet" dialogue,
+ * reordering by drag and drop or the "Move snippet" dialogue, library export and import,
  * voice notes, screen clips, rubric shortcuts and class pulse.
  *
  * @module     assignfeedback_quickclip/grader_drawer
@@ -34,6 +34,7 @@ import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 import FeedbackEditor from 'assignfeedback_quickclip/local/editor';
+import LibraryTransfer from 'assignfeedback_quickclip/local/library_transfer';
 
 const htmlToText = (html) => FeedbackEditor.htmlToText(html);
 import MediaPanel from 'assignfeedback_quickclip/local/media_panel';
@@ -238,6 +239,7 @@ class Drawer {
             'delete-snippet': () => this.confirmDelete(this.find(id)),
             'move-snippet': () => this.openMoveDialog(this.find(id)),
             'add-snippet': () => this.openForm(null),
+            'transfer-library': () => this.openTransfer(),
             'add-criterion-snippet': () => this.openForm(null, {criterionid: Number(button.dataset.criterionid)}),
             'toggle-drawer': () => this.setCollapsed(!this.isCollapsed()),
             'show-rubric': () => this.showRubric(),
@@ -639,6 +641,27 @@ class Drawer {
             textarea.focus();
         });
         modal.show();
+    }
+
+    /**
+     * Opens the "Export or import snippets" dialogue on the library shown in the drawer.
+     */
+    async openTransfer() {
+        const transfer = new LibraryTransfer({
+            cmid: this.cmid,
+            id: this.root.id + '-transfer',
+            scopes: this.scopes,
+            scope: this.scopeFilter,
+            onImported: async(scope) => {
+                await this.loadSnippets();
+                this.announce(await getString('importfinished', COMPONENT, this.strings['scope' + scope]));
+            },
+        });
+        try {
+            await transfer.open();
+        } catch (e) {
+            Notification.exception(e);
+        }
     }
 
     /**

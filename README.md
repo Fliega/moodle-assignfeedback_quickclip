@@ -37,6 +37,7 @@
 * **Placeholders** such as `{{firstname}}` and `{{grade}}` are filled in for the student being graded.
 * **Grading drawer** in the grading panel with fuzzy search, category and library filters, one-click insertion and keyboard shortcuts.
 * **Your order, your way**: drag snippets into the order you grade in, or use **Move snippet** and Alt+Up / Alt+Down from the keyboard.
+* **Library export and import**: download any library as a file and import it into another assignment, course or site, merging with or replacing what is there. The import shows what it will add, change and delete before anything changes.
 * **Voice notes** recorded in the browser with a live waveform, a length limit, silence trimming and an editable transcript, optionally drafted by a Whisper-compatible speech-to-text service.
 * **Screen clips** captured from a tab or window, or uploaded, and annotated with box, arrow, pen and crop tools.
 * **Class pulse** with the most frequent issues of an assignment, grading consistency across the marking team and a draft class announcement.
@@ -63,8 +64,9 @@
 3. Search for a snippet, or filter by category or library, and select **+** to insert it. The student's name and grade are filled in, and a snippet with a point adjustment changes the grade when the assignment allows it.
 4. Add your own snippets with **Add snippet**, or select text you have written in the feedback editor and choose **Save to QuickClip**.
 5. Put the snippets you use most at the top: drag a snippet by its handle, or select **Move snippet** (the arrows icon) and pick its new place. Snippets move within their own library, and the order is saved straight away for everyone who uses that library.
-6. On **Voice & clips**, record a voice note and attach annotated screen clips. They are saved with the grade.
-7. Open **Class pulse** to see the most frequent issues of the assignment and draft an announcement for the whole class.
+6. Share a library with colleagues or move it to another course: select **Export or import snippets** (the two arrows in the drawer header), pick the library and choose **Download file**. To import, pick the library, choose the file and how to import it, check the summary and select **Import**.
+7. On **Voice & clips**, record a voice note and attach annotated screen clips. They are saved with the grade.
+8. Open **Class pulse** to see the most frequent issues of the assignment and draft an announcement for the whole class.
 
 | Shortcut | Action |
 | :--- | :--- |
@@ -75,6 +77,21 @@
 | Alt+Up / Alt+Down | On a snippet's **Move snippet** button: move the snippet one place up or down |
 
 The **Rubric** tab appears when the assignment uses a rubric or marking guide. It groups snippets by the criterion they are linked to and jumps to the rubric.
+
+### Exporting and importing a library
+
+The file is a small JSON document with the snippets of one library in their order: title, text, text format, category, point adjustment, pinned key and the name of the linked criterion. It holds no student, grader, course or site details, so it can be shared freely.
+
+| Import mode | What happens |
+| :--- | :--- |
+| Merge (default) | Snippets whose title is not in the library yet are added at its end. Snippets already in the library stay as they are. |
+| Replace | The library ends up matching the file. Snippets with the same title are updated in place and keep their class insight counts, new ones are added, snippets missing from the file are deleted, and the order follows the file. |
+
+Titles are matched without regard to case. A pinned key that another snippet of the library already uses is left off the imported snippet. Linked criteria are matched by name against the rubric or marking guide of the assignment you import from; without a match the snippet is imported unlinked. A file holds up to 500 snippets. If one snippet in the file is not valid, nothing is imported and the message names that snippet.
+
+![The Export or import snippets dialogue, with a file checked before merging it into the assignment library](docs/screenshots/library-transfer.png)
+
+Any grader can export the libraries they see. Importing needs the same capability as editing the library: `manageownsnippets` for My snippets, `managesharedsnippets` for the assignment and course, `managecategorysnippets` for the department.
 
 ![Class pulse with the most frequent issues and grading consistency across two graders](docs/screenshots/class-pulse.png)
 
@@ -141,6 +158,8 @@ All functions are available to AJAX and to the web service layer. They take the 
 | `assignfeedback_quickclip_save_snippet` | Create a snippet in a library, or change one. |
 | `assignfeedback_quickclip_delete_snippet` | Delete a snippet. Feedback already given keeps its text. |
 | `assignfeedback_quickclip_reorder_snippets` | Set the order of one library. |
+| `assignfeedback_quickclip_export_library` | Export one library as a file. |
+| `assignfeedback_quickclip_import_library` | Import a library file into one library, merging or replacing. With `dryrun` it only reports what would be added, changed, kept and deleted. |
 | `assignfeedback_quickclip_get_analytics` | Class insights: totals, the most frequent issues and snippet use per grader. Needs `viewanalytics`. |
 | `assignfeedback_quickclip_draft_announcement` | Draft a course announcement about the most frequent issues. Written by the site AI provider when text generation is available and the grader accepted the AI policy, otherwise from a template. Returns a link to post it in the course announcements. Needs `viewanalytics`. |
 
@@ -167,6 +186,8 @@ QuickClip implements the Privacy API. Feedback text, transcripts, voice notes, s
 | `\assignfeedback_quickclip\event\snippet_updated` | A snippet was changed. |
 | `\assignfeedback_quickclip\event\snippet_deleted` | A snippet was deleted. |
 | `\assignfeedback_quickclip\event\snippets_reordered` | The snippets of a library were put in a new order. |
+| `\assignfeedback_quickclip\event\library_exported` | A library was exported to a file. |
+| `\assignfeedback_quickclip\event\library_imported` | A file was imported into a library, with the number of snippets added, updated and deleted. |
 | `\assignfeedback_quickclip\event\transcript_drafted` | A voice note transcript was drafted automatically. |
 
 ## Testing
@@ -191,7 +212,7 @@ And the following "assignfeedback_quickclip > snippet uses" exist:
   | Recursion lab | Base case missing | student1 | teacher1 |
 ```
 
-The library is `personal` (with `owner`), `assignment` (activity name), `course` (short name) or `department` (category idnumber in `department`). The steps `I expand the QuickClip feedback`, `the QuickClip note should contain "..."` and `the feedback comments should contain "..."`, and the selectors `"QuickClip feedback" "assignfeedback_quickclip > drawer"` and `"<title>" "assignfeedback_quickclip > snippet"`, are available to other plugins' features.
+The library is `personal` (with `owner`), `assignment` (activity name), `course` (short name) or `department` (category idnumber in `department`). The steps `I expand the QuickClip feedback`, `I choose the QuickClip library file "..."`, `the QuickClip note should contain "..."` and `the feedback comments should contain "..."`, and the selectors `"QuickClip feedback" "assignfeedback_quickclip > drawer"` and `"<title>" "assignfeedback_quickclip > snippet"`, are available to other plugins' features.
 
 ## Limitations
 
@@ -199,11 +220,10 @@ The library is `personal` (with `owner`), `assignment` (activity name), `course`
 * Recordings and clips are added through Moodle's upload repository. When that repository is disabled, the drawer shows the standard file pickers.
 * Point adjustments apply to simple direct grading. With a rubric or marking guide they are shown on the snippet but do not change the grade.
 * Moodle's AI subsystem has no speech-to-text action in 4.5 to 5.3, so automatic transcripts need a separate Whisper-compatible service.
-* Personal, course and department snippets are not part of an assignment backup. Restored feedback keeps its text and categories either way.
+* Personal, course and department snippets are not part of an assignment backup. Restored feedback keeps its text and categories either way. Use library export and import to move them.
 
 ## Roadmap
 
-* Share and import snippet libraries between courses as a file
 * Report builder source for snippet use across a course or category
 * Text and voice feedback templates per rubric level
 * Speech-to-text through Moodle's AI subsystem once it offers such an action

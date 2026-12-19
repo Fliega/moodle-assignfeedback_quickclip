@@ -71,6 +71,25 @@ class behat_assignfeedback_quickclip extends behat_base {
     }
 
     /**
+     * Chooses a file in the "Export or import snippets" dialogue.
+     *
+     * @When I choose the QuickClip library file :filepath
+     * @param string $filepath Path of the file, relative to the Moodle directory.
+     * @return void
+     * @throws ExpectationException When the file or the file field does not exist.
+     */
+    public function i_choose_the_quickclip_library_file(string $filepath): void {
+        global $CFG;
+
+        $path = $CFG->dirroot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $filepath);
+        if (!is_readable($path)) {
+            throw new ExpectationException("The file '{$filepath}' does not exist.", $this->getSession());
+        }
+        $field = $this->find('css', '.modal [data-region="import-file"]');
+        $field->attachFile($path);
+    }
+
+    /**
      * Checks the text of the QuickClip note editor.
      *
      * @Then the QuickClip note should contain :text

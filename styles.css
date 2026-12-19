@@ -375,7 +375,8 @@
 }
 
 .qclip-drawer .gap-2,
-.qclip-feedback .gap-2 {
+.qclip-feedback .gap-2,
+.qclip-transfer .gap-2 {
     gap: 0.5rem;
 }
 
@@ -384,6 +385,38 @@
 }
 
 .qclip-drawer .text-body-secondary,
-.qclip-feedback .text-body-secondary {
+.qclip-feedback .text-body-secondary,
+.qclip-transfer .text-body-secondary {
     color: var(--bs-secondary-color, #6a737b);
+}
+
+/* Form helpers of the QuickClip dialogues, so they look the same with Bootstrap 4 and 5. */
+.qclip-transfer .form-select,
+.qclip-snippet-form .form-select {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+    border: 1px solid var(--bs-border-color, #8f959e);
+    border-radius: 0.5rem;
+    background-color: var(--bs-body-bg, transparent);
+    color: var(--bs-body-color, inherit);
+}
+
+.qclip-transfer .fw-semibold {
+    font-weight: 600;
+}
+
+.qclip-transfer legend {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.qclip-transfer .form-text {
+    display: block;
+    font-size: 0.875em;
+    color: var(--bs-secondary-color, #6a737b);
+}
+
+.qclip-transfer input[type="file"].form-control {
+    height: auto;
 }
