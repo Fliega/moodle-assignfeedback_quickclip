@@ -86,7 +86,7 @@
     pointer-events: none;
 }
 
-.qclip-search-input {
+.qclip-search .qclip-search-input {
     padding-left: 2rem;
 }
 
@@ -185,7 +185,8 @@
 
 /* Voice recorder */
 .qclip-waveform {
-    width: 100%;
+    flex: 1 1 0;
+    width: 0;
     min-width: 4rem;
     height: 36px;
     color: var(--bs-primary, #0f6cbf);
@@ -193,6 +194,22 @@
 
 .qclip-is-recording .qclip-waveform {
     color: var(--bs-danger, #ca3120);
+}
+
+.qclip-record {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* The grading panel sizes form elements to their content; the moved transcript field spans the drawer. */
+.qclip-drawer[data-region="qclip-drawer"] .fitem.qclip-transcript > .felement {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+}
+
+.qclip-drawer .fitem.qclip-transcript textarea {
+    width: 100%;
 }
 
 .qclip-record.qclip-recording {

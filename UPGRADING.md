@@ -1,5 +1,12 @@
 # Upgrading
 
+## 0.5.0
+
+No database or API changes.
+
+* Acceptance tests of other plugins can create QuickClip data with the generator entities `assignfeedback_quickclip > snippets` and `assignfeedback_quickclip > snippet uses`, and use the steps and selectors listed in the README.
+* Themes that restyle the drawer: the transcript field inside the drawer now spans the full width, and `.qclip-search .qclip-search-input` carries the search field padding.
+
 ## 0.4.0
 
 No database changes.

@@ -1,0 +1,134 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * Steps for the QuickClip assignment feedback plugin.
+ *
+ * @package    assignfeedback_quickclip
+ * @category   test
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+// NOTE: no MOODLE_INTERNAL test here, this file may be required by behat before including /config.php.
+
+require_once(__DIR__ . '/../../../../../../lib/behat/behat_base.php');
+
+use Behat\Mink\Exception\ExpectationException;
+
+/**
+ * Steps for the QuickClip grading drawer and feedback card.
+ *
+ * @package    assignfeedback_quickclip
+ * @category   test
+ * @author     Fliega
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class behat_assignfeedback_quickclip extends behat_base {
+    /**
+     * Named selectors for the drawer and its snippets.
+     *
+     * @return behat_component_named_selector[]
+     */
+    public static function get_partial_named_selectors(): array {
+        return [
+            new behat_component_named_selector('drawer', [
+                "//section[@data-region='qclip-drawer'][.//h3[normalize-space(.)=%locator%]]",
+            ]),
+            new behat_component_named_selector('snippet', [
+                "//section[@data-region='qclip-drawer']//div[@data-snippetid]" .
+                    "[contains(concat(' ', normalize-space(@class), ' '), ' qclip-snippet ')]" .
+                    "[.//span[contains(concat(' ', normalize-space(@class), ' '), ' fw-semibold ')][normalize-space(.)=%locator%]]",
+            ]),
+        ];
+    }
+
+    /**
+     * Expands the QuickClip feedback summary on the assignment page.
+     *
+     * @When I expand the QuickClip feedback
+     */
+    public function i_expand_the_quickclip_feedback(): void {
+        $this->execute('behat_general::i_click_on', [
+            "a.expandsummaryicon[class*='expand_assignfeedback_quickclip']",
+            'css_element',
+        ]);
+    }
+
+    /**
+     * Checks the text of the QuickClip note editor.
+     *
+     * @Then the QuickClip note should contain :text
+     * @param string $text Expected text.
+     */
+    public function the_quickclip_note_should_contain(string $text): void {
+        $this->ensure_editor_text('id_assignfeedbackquickclip_editor', $text, true);
+    }
+
+    /**
+     * Checks the text of the feedback comments editor.
+     *
+     * @Then the feedback comments should contain :text
+     * @param string $text Expected text.
+     */
+    public function the_feedback_comments_should_contain(string $text): void {
+        $this->ensure_editor_text('id_assignfeedbackcomments_editor', $text, true);
+    }
+
+    /**
+     * Checks that the QuickClip note does not contain a text.
+     *
+     * @Then the QuickClip note should not contain :text
+     * @param string $text Unexpected text.
+     */
+    public function the_quickclip_note_should_not_contain(string $text): void {
+        $this->ensure_editor_text('id_assignfeedbackquickclip_editor', $text, false);
+    }
+
+    /**
+     * Waits until an editor of the grading form contains, or no longer contains, a text.
+     *
+     * Reads TinyMCE when it is loaded and the text area otherwise.
+     *
+     * @param string $id Id of the text area.
+     * @param string $text Text to look for.
+     * @param bool $expected Whether the text should be there.
+     * @return void
+     * @throws ExpectationException
+     */
+    protected function ensure_editor_text(string $id, string $text, bool $expected): void {
+        $script = 'return (function(id) {
+            var editor = window.tinymce && window.tinymce.get(id);
+            if (editor) {
+                return editor.getContent({format: "text"});
+            }
+            var area = document.getElementById(id);
+            return area ? area.value : null;
+        })(' . json_encode($id) . ');';
+
+        $session = $this->getSession();
+        $this->spin(function () use ($session, $script, $id, $text, $expected) {
+            $content = preg_replace('/\s+/u', ' ', (string)$session->evaluateScript($script));
+            if ((strpos($content, $text) !== false) !== $expected) {
+                $message = $expected ? "The editor '{$id}' does not contain '{$text}'." : "The editor '{$id}' contains '{$text}'.";
+                throw new ExpectationException($message, $session);
+            }
+            return true;
+        }, [], self::get_reduced_timeout());
+    }
+}
