@@ -1,19 +1,16 @@
 ## Summary
 
-<!-- What does this change and why? -->
+## Related issue
 
-## Linked issue
+## Tested with
 
-<!-- e.g. Fixes #12 -->
-
-## Moodle and PHP versions covered
-
-<!-- e.g. Moodle 4.5 to 5.3 and main, PHP 8.1 to 8.4 -->
+- Moodle:
+- PHP and database:
 
 ## Checklist
 
-- [ ] CI is green
-- [ ] `version.php` bumped where needed
+- [ ] Tests added or updated
 - [ ] `CHANGELOG.md` updated
-- [ ] `UPGRADING.md` updated for API changes
-- [ ] New strings added to `lang/en`
+- [ ] `UPGRADING.md` updated for changes to an API or the database
+- [ ] Language strings added to `lang/en/assignfeedback_quickclip.php` in alphabetical order
+- [ ] `amd/build` rebuilt after changes in `amd/src`
