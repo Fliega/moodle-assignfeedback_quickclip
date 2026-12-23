@@ -108,7 +108,7 @@ class transcribe_voice_note extends adhoc_task {
      * @return void
      */
     public function execute() {
-        global $DB;
+        global $CFG, $DB;
 
         $data = $this->get_custom_data();
         $gradeid = (int)($data->gradeid ?? 0);
@@ -149,8 +149,11 @@ class transcribe_voice_note extends adhoc_task {
         $DB->set_field_select('assignfeedback_quickclip_grade', 'transcript', $text, $select, $params);
         $DB->set_field('assignfeedback_quickclip_grade', 'timemodified', time(), ['id' => $feedback->id]);
 
+        require_once($CFG->dirroot . '/mod/assign/locallib.php');
+        $assign = new \assign($context, null, null);
         transcript_drafted::create([
             'context' => $context,
+            'anonymous' => $assign->is_blind_marking() ? 1 : 0,
             'objectid' => (int)$feedback->id,
             'relateduserid' => (int)$DB->get_field('assign_grades', 'userid', ['id' => $gradeid]),
             'userid' => 0,

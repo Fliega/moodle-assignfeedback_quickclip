@@ -31,18 +31,23 @@ class snippet_resolver {
     /** @var bool|null Whether the backup comes from this site, null when unknown. */
     protected $samesite;
 
-    /** @var array<int, bool> Snippet ids already looked up. */
-    protected $exists = [];
+    /** @var int[] Contexts whose snippets the assignment can use. */
+    protected $contextids;
+
+    /** @var array<int, bool> Whether a snippet can be kept, for ids already looked up. */
+    protected $usable = [];
 
     /**
      * Constructor.
      *
      * @param int[] $map Old snippet id => new snippet id.
      * @param bool|null $samesite True keeps existing references to other snippets, false detaches them, null keeps them.
+     * @param int[] $contextids Contexts whose shared snippets are kept on the same site: the assignment and its parents.
      */
-    public function __construct(array $map, ?bool $samesite) {
+    public function __construct(array $map, ?bool $samesite, array $contextids = []) {
         $this->map = $map;
         $this->samesite = $samesite;
+        $this->contextids = array_map('intval', $contextids);
     }
 
     /**
@@ -63,9 +68,12 @@ class snippet_resolver {
         if (!$this->samesite || $id <= 0) {
             return 0;
         }
-        if (!isset($this->exists[$id])) {
-            $this->exists[$id] = $DB->record_exists(snippet_manager::TABLE, ['id' => $id]);
+        if (!isset($this->usable[$id])) {
+            $snippet = $DB->get_record(snippet_manager::TABLE, ['id' => $id], 'id, scope, contextid');
+            // Personal snippets move with their owner; class insights show their titles to nobody else.
+            $this->usable[$id] = $snippet && ($snippet->scope === snippet_manager::SCOPE_USER
+                || in_array((int)$snippet->contextid, $this->contextids, true));
         }
-        return $this->exists[$id] ? $id : 0;
+        return $this->usable[$id] ? $id : 0;
     }
 }

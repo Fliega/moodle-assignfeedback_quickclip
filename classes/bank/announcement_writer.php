@@ -43,8 +43,9 @@ class announcement_writer {
     public static function draft(\assign $assign, bool $useai = true): stdClass {
         $context = $assign->get_context();
         $name = format_string($assign->get_instance()->name, true, ['context' => $context]);
+        // The draft is meant for students, so personal snippets of other graders stay out of it.
         $issues = analytics_engine::is_enabled()
-            ? analytics_engine::get_top_issues((int)$assign->get_instance()->id)
+            ? analytics_engine::get_top_issues(assignmentid: (int)$assign->get_instance()->id, otherspersonal: false)
             : [];
 
         $message = null;
@@ -89,6 +90,9 @@ class announcement_writer {
     /**
      * Whether the site AI provider can write the draft for the current user.
      *
+     * Asks for the same capability as text generation in the editor, so a site that takes it away from a role
+     * takes it away here as well.
+     *
      * @param context_module $context Assignment module context.
      * @return bool
      */
@@ -96,6 +100,10 @@ class announcement_writer {
         global $USER;
 
         if (!class_exists(\core_ai\manager::class) || !class_exists(\core_ai\aiactions\generate_text::class)) {
+            return false;
+        }
+        $capability = 'aiplacement/editor:generate_text';
+        if (!get_capability_info($capability) || !has_capability($capability, $context)) {
             return false;
         }
         $manager = \core\di::get(\core_ai\manager::class);

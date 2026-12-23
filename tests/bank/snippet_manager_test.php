@@ -455,6 +455,32 @@ final class snippet_manager_test extends \advanced_testcase {
     }
 
     /**
+     * Name placeholders stay empty until the identities of an anonymously marked assignment are revealed.
+     *
+     * @return void
+     */
+    public function test_build_placeholders_anonymous(): void {
+        global $DB;
+
+        $this->setUser($this->marker);
+        $instance = $this->assign->get_instance();
+        $cm = $this->assign->get_course_module();
+        $names = array_flip(['firstname', 'lastname', 'fullname']);
+        $snippet = (object)['body' => 'Hi {{fullname}}!', 'bodyformat' => FORMAT_HTML, 'criterionid' => null];
+
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $instance->id]);
+        $assign = new \assign($this->context, $cm, $this->course);
+        $values = snippet_manager::build_placeholders($assign, (int)$this->student->id);
+        $this->assertSame(['firstname' => '', 'lastname' => '', 'fullname' => ''], array_intersect_key($values, $names));
+        $this->assertSame('20', $values['maxgrade']);
+        $this->assertSame('Hi !', snippet_manager::render($snippet, $assign, (int)$this->student->id));
+
+        $DB->set_field('assign', 'revealidentities', 1, ['id' => $instance->id]);
+        $assign = new \assign($this->context, $cm, $this->course);
+        $this->assertSame('Hi Lena Schmidt!', snippet_manager::render($snippet, $assign, (int)$this->student->id));
+    }
+
+    /**
      * criterion_name resolves criteria of the active rubric only.
      *
      * @return void

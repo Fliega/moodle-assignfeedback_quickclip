@@ -119,6 +119,44 @@ final class analytics_engine_test extends \advanced_testcase {
     }
 
     /**
+     * Titles of personal snippets are shown to their owner only.
+     *
+     * @return void
+     */
+    public function test_personal_snippet_titles(): void {
+        [$assignid, , $graders] = $this->create_marking_data();
+        $dg = $this->getDataGenerator();
+        $generator = $dg->get_plugin_generator('assignfeedback_quickclip');
+        $personal = $generator->create_snippet([
+            'contextid' => \context_user::instance($graders['becker']->id)->id,
+            'title' => 'Copied from the lecture notes again',
+            'category' => 'critical',
+        ]);
+        for ($i = 0; $i < 4; $i++) {
+            $generator->create_usage([
+                'assignment' => $assignid,
+                'snippetid' => $personal->id,
+                'userid' => $dg->create_user()->id,
+                'graderid' => $graders['becker']->id,
+            ]);
+        }
+
+        $this->setUser($graders['becker']);
+        $this->assertSame('Copied from the lecture notes again', analytics_engine::get_top_issues($assignid)[0]->title);
+        $own = analytics_engine::get_top_issues(assignmentid: $assignid, otherspersonal: false);
+        $this->assertContains((int)$personal->id, array_column($own, 'snippetid'));
+
+        $this->setUser($graders['hughes']);
+        $issue = analytics_engine::get_top_issues($assignid)[0];
+        $this->assertSame((int)$personal->id, $issue->snippetid);
+        $this->assertSame(get_string('otherspersonal', 'assignfeedback_quickclip'), $issue->title);
+        $this->assertSame(4, $issue->students);
+        $shared = analytics_engine::get_top_issues(assignmentid: $assignid, otherspersonal: false);
+        $this->assertCount(3, $shared);
+        $this->assertNotContains((int)$personal->id, array_column($shared, 'snippetid'));
+    }
+
+    /**
      * Graders whose point adjustments differ clearly from the team are flagged.
      *
      * @return void

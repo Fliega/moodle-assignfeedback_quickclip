@@ -281,4 +281,43 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame(['critical', 'improve'], array_column($entries, 'category'));
         $this->assertFalse($DB->record_exists('assignfeedback_quickclip_usage', ['assignment' => $this->cm->instance]));
     }
+
+    /**
+     * On the same site only snippets that the assignment can use are kept.
+     *
+     * @return void
+     */
+    public function test_remap_same_site(): void {
+        global $DB;
+
+        $dg = $this->getDataGenerator();
+        $generator = $dg->get_plugin_generator('assignfeedback_quickclip');
+        $contexts = [
+            'course' => \context_course::instance($this->course->id),
+            'category' => \context_coursecat::instance($this->course->category),
+            'othercourse' => \context_course::instance($dg->create_course()->id),
+            'othercategory' => \context_coursecat::instance($dg->create_category()->id),
+        ];
+        $ids = ['personal' => (int)$this->personal->id];
+        foreach ($contexts as $name => $context) {
+            $ids[$name] = (int)$generator->create_snippet(['contextid' => $context->id])->id;
+        }
+        $references = array_map(fn($id) => ['id' => $id, 'category' => 'improve', 'delta' => null], array_values($ids));
+        $conditions = ['assignment' => $this->cm->instance];
+        $DB->set_field('assignfeedback_quickclip_grade', 'snippetsjson', json_encode($references), $conditions);
+        $generator->create_usage([
+            'assignment' => $this->cm->instance,
+            'snippetid' => $ids['othercourse'],
+            'userid' => $this->student->id,
+            'graderid' => $this->teacher->id,
+        ]);
+
+        bank_mirror::remap_references((int)$this->cm->instance, [], true, $this->context->get_parent_context_ids(true));
+        $entries = json_decode($DB->get_field('assignfeedback_quickclip_grade', 'snippetsjson', $conditions), true);
+        $this->assertSame([$ids['personal'], $ids['course'], $ids['category'], 0, 0], array_column($entries, 'id'));
+        $this->assertFalse($DB->record_exists(
+            'assignfeedback_quickclip_usage',
+            $conditions + ['snippetid' => $ids['othercourse']]
+        ));
+    }
 }
