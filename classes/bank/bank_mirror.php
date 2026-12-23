@@ -192,7 +192,7 @@ class bank_mirror {
                 if ($copy && (int)$copy['contextid'] !== (int)$context->id) {
                     $map = self::create_snippets($context, $copy['snippets']);
                 }
-                self::remap_references($assignmentid, $map, $samesite);
+                self::remap_references($assignmentid, $map, $samesite, $context->get_parent_context_ids(true));
                 $transaction->allow_commit();
             } catch (\Throwable $e) {
                 if (!$transaction->is_disposed()) {
@@ -261,10 +261,11 @@ class bank_mirror {
      * @param int $assignmentid assign.id
      * @param int[] $map Old snippet id => new snippet id.
      * @param bool|null $samesite True keeps existing references to other snippets, false detaches them, null keeps them.
+     * @param int[] $contextids Contexts whose shared snippets are kept on the same site: the assignment and its parents.
      * @return void
      */
-    public static function remap_references(int $assignmentid, array $map, ?bool $samesite): void {
-        $resolve = new snippet_resolver($map, $samesite);
+    public static function remap_references(int $assignmentid, array $map, ?bool $samesite, array $contextids = []): void {
+        $resolve = new snippet_resolver($map, $samesite, $contextids);
         self::remap_feedback($assignmentid, $resolve);
         self::remap_usage($assignmentid, $resolve);
     }

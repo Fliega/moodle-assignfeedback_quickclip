@@ -162,6 +162,7 @@ $string['movesnippettitle'] = 'Move snippet';
 $string['movetotop'] = 'To the top';
 $string['nosnippets'] = 'No snippets yet. Add one, or select text in your feedback and choose "Save to QuickClip".';
 $string['nosnippetsmatch'] = 'No snippets match. Try another word or category.';
+$string['otherspersonal'] = 'Personal snippet of another grader';
 $string['placeholders'] = 'Insert placeholder:';
 $string['playbackspeed'] = 'Playback speed';
 $string['pluginname'] = 'QuickClip Snippets & Voice';

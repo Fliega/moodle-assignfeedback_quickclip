@@ -135,6 +135,7 @@ final class transcribe_voice_note_test extends \advanced_testcase {
         $events = $sink->get_events();
         $this->assertCount(1, $events);
         $this->assertInstanceOf(\assignfeedback_quickclip\event\transcript_drafted::class, $events[0]);
+        $this->assertEquals(0, $events[0]->anonymous);
 
         $request = $this->history[0]['request'];
         $this->assertSame('https://whisper.example.edu/v1/audio/transcriptions', (string)$request->getUri());
@@ -143,6 +144,25 @@ final class transcribe_voice_note_test extends \advanced_testcase {
         $this->assertStringContainsString('voice note', $body);
         $this->assertStringContainsString('whisper-1', $body);
         $this->assertMatchesRegularExpression('/name="language".*?\r\n\r\nde\r\n/s', $body);
+    }
+
+    /**
+     * The log entry does not link the student to the feedback while the assignment is marked anonymously.
+     *
+     * @return void
+     */
+    public function test_execute_anonymous(): void {
+        global $DB;
+
+        $DB->set_field('assign', 'blindmarking', 1, ['id' => $this->grade->assignment]);
+        $task = $this->make_task(new Response(200, [], json_encode(['text' => 'Gute Gliederung.'])));
+        $sink = $this->redirectEvents();
+        $this->expectOutputRegex('/Transcript drafted/');
+        $task->execute();
+
+        $events = $sink->get_events();
+        $this->assertCount(1, $events);
+        $this->assertEquals(1, $events[0]->anonymous);
     }
 
     /**

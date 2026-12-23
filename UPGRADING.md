@@ -1,5 +1,12 @@
 # Upgrading
 
+## 0.7.1
+
+No database changes.
+
+* `snippet_manager::build_placeholders()` returns empty names while an assignment is marked anonymously.
+* `analytics_engine::get_top_issues()` replaces the titles of other graders' personal snippets, and takes a new last argument that leaves those snippets out.
+
 ## 0.7.0
 
 No database changes.

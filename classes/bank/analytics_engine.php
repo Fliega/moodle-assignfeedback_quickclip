@@ -75,17 +75,21 @@ class analytics_engine {
     /**
      * Most frequent issues of an assignment, by the number of students whose feedback contains them.
      *
+     * Personal snippets of other graders are private, so they appear under a neutral title or not at all.
+     *
      * @param int $assignmentid assign.id
      * @param int $limit Largest number of issues.
      * @param string[] $categories Snippet categories that count.
+     * @param bool $otherspersonal Whether personal snippets of other graders are included, under a neutral title.
      * @return stdClass[] snippetid, title, category, pointdelta, students, share (percent of students with feedback).
      */
     public static function get_top_issues(
         int $assignmentid,
         int $limit = self::TOP_LIMIT,
-        array $categories = self::ISSUE_CATEGORIES
+        array $categories = self::ISSUE_CATEGORIES,
+        bool $otherspersonal = true
     ): array {
-        global $DB;
+        global $DB, $USER;
 
         $categories = array_values(array_intersect($categories, snippet_manager::CATEGORIES));
         if (!$categories || $limit <= 0) {
@@ -93,12 +97,17 @@ class analytics_engine {
         }
         [$insql, $params] = $DB->get_in_or_equal($categories, SQL_PARAMS_NAMED, 'cat');
         $params['assignment'] = $assignmentid;
+        $visible = '';
+        if (!$otherspersonal) {
+            $visible = 'AND (b.scope <> :userscope OR b.userid = :viewer)';
+            $params += ['userscope' => snippet_manager::SCOPE_USER, 'viewer' => (int)$USER->id];
+        }
 
-        $sql = "SELECT b.id, b.title, b.category, b.pointdelta, COUNT(DISTINCT u.userid) AS students
+        $sql = "SELECT b.id, b.scope, b.userid, b.title, b.category, b.pointdelta, COUNT(DISTINCT u.userid) AS students
                   FROM {" . snippet_manager::USAGE_TABLE . "} u
                   JOIN {" . snippet_manager::TABLE . "} b ON b.id = u.snippetid
-                 WHERE u.assignment = :assignment AND b.category $insql
-              GROUP BY b.id, b.title, b.category, b.pointdelta
+                 WHERE u.assignment = :assignment AND b.category $insql $visible
+              GROUP BY b.id, b.scope, b.userid, b.title, b.category, b.pointdelta
               ORDER BY COUNT(DISTINCT u.userid) DESC, b.id ASC";
         $rows = $DB->get_records_sql($sql, $params, 0, $limit);
 
@@ -106,9 +115,10 @@ class analytics_engine {
         $issues = [];
         foreach ($rows as $row) {
             $students = (int)$row->students;
+            $private = $row->scope === snippet_manager::SCOPE_USER && (int)$row->userid !== (int)$USER->id;
             $issues[] = (object)[
                 'snippetid' => (int)$row->id,
-                'title' => format_string($row->title),
+                'title' => $private ? get_string('otherspersonal', 'assignfeedback_quickclip') : format_string($row->title),
                 'category' => $row->category,
                 'pointdelta' => $row->pointdelta === null ? null : round((float)$row->pointdelta, 2),
                 'students' => $students,

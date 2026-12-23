@@ -160,18 +160,18 @@ All functions are available to AJAX and to the web service layer. They take the 
 | `assignfeedback_quickclip_reorder_snippets` | Set the order of one library. |
 | `assignfeedback_quickclip_export_library` | Export one library as a file. |
 | `assignfeedback_quickclip_import_library` | Import a library file into one library, merging or replacing. With `dryrun` it only reports what would be added, changed, kept and deleted. |
-| `assignfeedback_quickclip_get_analytics` | Class insights: totals, the most frequent issues and snippet use per grader. Needs `viewanalytics`. |
-| `assignfeedback_quickclip_draft_announcement` | Draft a course announcement about the most frequent issues. Written by the site AI provider when text generation is available and the grader accepted the AI policy, otherwise from a template. Returns a link to post it in the course announcements. Needs `viewanalytics`. |
+| `assignfeedback_quickclip_get_analytics` | Class insights: totals, the most frequent issues and snippet use per grader. Personal snippets of other graders appear without their title. Needs `viewanalytics`. |
+| `assignfeedback_quickclip_draft_announcement` | Draft a course announcement about the most frequent issues. Written by the site AI provider when text generation is available, the grader accepted the AI policy and may generate text in the editor (`aiplacement/editor:generate_text`), otherwise from a template. Returns a link to post it in the course announcements. Needs `viewanalytics`. |
 
 QuickClip fields can also be sent with `mod_assign_save_grade` and `mod_assign_save_grades` in `plugindata`: `assignfeedbackquickclip_editor`, `_transcript`, `_payload`, `_audio_filemanager` and `_clips_filemanager`.
 
 ## Backup and restore
 
-Feedback, transcripts, voice notes, screen clips and snippet usage are included in backups with user data. Assignment snippets are always included, also when an assignment is duplicated or a course is copied without user data. After a restore the feedback and class insights point at the restored snippets, and snippets linked to a rubric or marking guide criterion are linked to the same criterion again. Personal, course and department snippets are not part of an assignment backup; on the same site restored feedback keeps referring to them.
+Feedback, transcripts, voice notes, screen clips and snippet usage are included in backups with user data. Assignment snippets are always included, also when an assignment is duplicated or a course is copied without user data. After a restore the feedback and class insights point at the restored snippets, and snippets linked to a rubric or marking guide criterion are linked to the same criterion again. Personal, course and department snippets are not part of an assignment backup; on the same site restored feedback keeps referring to personal snippets and to the course and department snippets that the restored assignment can use.
 
 ## Snippet placeholders
 
-Snippets can use `{{firstname}}`, `{{lastname}}`, `{{fullname}}`, `{{grade}}`, `{{maxgrade}}`, `{{attemptnumber}}` and `{{criterion_name}}`. The last one is the name of the rubric or marking guide criterion the snippet is linked to. Values are escaped before they are inserted. When feedback is saved, the category and point adjustment of each snippet are stored with it, so later changes to the library never change feedback a student has already received.
+Snippets can use `{{firstname}}`, `{{lastname}}`, `{{fullname}}`, `{{grade}}`, `{{maxgrade}}`, `{{attemptnumber}}` and `{{criterion_name}}`. The last one is the name of the rubric or marking guide criterion the snippet is linked to. Values are escaped before they are inserted. While an assignment is marked anonymously, the three name placeholders stay empty for every grader. When feedback is saved, the category and point adjustment of each snippet are stored with it, so later changes to the library never change feedback a student has already received.
 
 ## Privacy
 

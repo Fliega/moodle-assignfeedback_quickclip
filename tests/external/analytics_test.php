@@ -125,6 +125,69 @@ final class analytics_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * Personal snippets of another grader never reach the announcement for students.
+     *
+     * @return void
+     */
+    public function test_draft_announcement_skips_personal_snippets(): void {
+        $dg = $this->getDataGenerator();
+        $generator = $dg->get_plugin_generator('assignfeedback_quickclip');
+        $marker = $dg->create_and_enrol(get_course($this->cm->course), 'teacher');
+        $personal = $generator->create_snippet([
+            'contextid' => \context_user::instance($marker->id)->id,
+            'title' => 'Did not listen in class',
+            'category' => 'critical',
+        ]);
+        $generator->create_usage([
+            'assignment' => $this->cm->instance,
+            'snippetid' => $personal->id,
+            'userid' => $dg->create_and_enrol(get_course($this->cm->course), 'student')->id,
+            'graderid' => $marker->id,
+        ]);
+
+        $result = draft_announcement::execute($this->cm->id, false);
+        $this->assertSame(1, $result['issues']);
+        $this->assertStringNotContainsString('Did not listen in class', $result['message']);
+        $this->assertStringNotContainsString(get_string('otherspersonal', 'assignfeedback_quickclip'), $result['message']);
+    }
+
+    /**
+     * The AI provider writes the draft only for graders who may generate text.
+     *
+     * @return void
+     */
+    public function test_draft_announcement_needs_ai_capability(): void {
+        global $DB;
+
+        if (
+            !class_exists(\core_ai\manager::class)
+                || (new \ReflectionMethod(\core_ai\manager::class, 'is_action_available'))->isStatic()
+        ) {
+            $this->markTestSkipped('The AI manager of this Moodle version cannot be replaced in tests.');
+        }
+        $response = new \core_ai\aiactions\responses\response_generate_text(true);
+        $response->set_response_data(['generatedcontent' => 'Please cite your sources.']);
+        $manager = $this->createMock(\core_ai\manager::class);
+        $manager->method('is_action_available')->willReturn(true);
+        if (method_exists(\core_ai\manager::class, 'is_action_enabled_in_context')) {
+            $manager->method('is_action_enabled_in_context')->willReturn(true);
+        }
+        $manager->expects($this->once())->method('process_action')->willReturn($response);
+        \core\di::set(\core_ai\manager::class, $manager);
+        $context = context_module::instance($this->cm->id);
+        \core_ai\manager::user_policy_accepted((int)$this->teacher->id, (int)$context->id);
+
+        $result = draft_announcement::execute($this->cm->id, true);
+        $this->assertSame('ai', $result['source']);
+        $this->assertStringContainsString('Please cite your sources.', $result['message']);
+
+        $roleid = (int)$DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('aiplacement/editor:generate_text', CAP_PROHIBIT, $roleid, $context->id);
+        $result = draft_announcement::execute($this->cm->id, true);
+        $this->assertSame('template', $result['source']);
+    }
+
+    /**
      * Class insights need their own capability.
      *
      * @return void

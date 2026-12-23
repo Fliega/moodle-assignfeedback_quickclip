@@ -574,6 +574,9 @@ class snippet_manager {
     /**
      * Placeholder values for one student in an assignment.
      *
+     * The name placeholders stay empty while the assignment is marked anonymously. This holds for every grader,
+     * because the text is stored with the feedback, where the whole marking team reads it.
+     *
      * @param \assign $assign Assignment.
      * @param int $userid Student.
      * @param stdClass|null $grade assign_grades record, null before the first grade.
@@ -586,7 +589,7 @@ class snippet_manager {
         ?stdClass $grade = null,
         ?int $criterionid = null
     ): array {
-        $user = \core_user::get_user($userid, '*', MUST_EXIST);
+        $user = $assign->is_blind_marking() ? null : \core_user::get_user($userid, '*', MUST_EXIST);
         $instance = $assign->get_instance();
 
         $attempt = $grade->attemptnumber ?? null;
@@ -596,9 +599,9 @@ class snippet_manager {
         }
 
         return [
-            'firstname' => (string)$user->firstname,
-            'lastname' => (string)$user->lastname,
-            'fullname' => fullname($user),
+            'firstname' => $user ? (string)$user->firstname : '',
+            'lastname' => $user ? (string)$user->lastname : '',
+            'fullname' => $user ? fullname($user) : '',
             'grade' => self::format_grade($instance, $grade),
             'maxgrade' => (int)$instance->grade > 0 ? format_float((float)$instance->grade, 2, true, true) : '',
             'attemptnumber' => (string)((int)$attempt + 1),
