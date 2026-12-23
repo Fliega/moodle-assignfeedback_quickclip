@@ -2,15 +2,20 @@
 
 ## Supported versions
 
-| Version | Supported |
-| :--- | :--- |
-| 0.1.x | Yes |
-| Earlier | No |
+Security fixes are made for the latest release. QuickClip supports Moodle 4.5 LTS and later; see the README for the tested
+versions.
 
 ## Reporting a vulnerability
 
-Please do not report security issues in public issues, discussions or pull requests.
+Do not report security problems in public issues, discussions or pull requests. Use
+[private vulnerability reporting](https://github.com/Fliega/moodle-assignfeedback_quickclip/security/advisories/new) instead (**Security** tab, **Report a vulnerability**).
 
-Contact the maintainer privately through the [GitHub profile of Fliega](https://github.com/Fliega) with a description of the issue, the affected version and the steps to reproduce it.
+Include the plugin version, the Moodle version, the steps to reproduce the problem and the impact you see. Leave out
+personal data, passwords and tokens.
 
-You will get an acknowledgement within 5 working days. Fixes are released first, and the issue is disclosed after a fixed release is available.
+## Process
+
+1. Reports are acknowledged within 5 working days.
+2. The problem is confirmed and fixed, and a new version is released.
+3. The advisory is published after the fixed release is available (coordinated disclosure). Reporters are credited unless
+   they prefer to stay anonymous.

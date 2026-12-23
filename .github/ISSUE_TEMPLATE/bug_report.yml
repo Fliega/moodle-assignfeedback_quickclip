@@ -1,12 +1,17 @@
 name: Bug report
-description: Something in QuickClip does not work as expected.
+description: Report behaviour that differs from the documentation.
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include personal data of learners or staff, passwords or tokens.
+        Security problems are [reported privately](https://github.com/Fliega/moodle-assignfeedback_quickclip/security/advisories/new).
   - type: textarea
     id: what
     attributes:
-      label: What happened
-      description: What you did, what you expected and what happened instead.
+      label: Description
+      description: What happened, and what did you expect instead?
     validations:
       required: true
   - type: textarea
@@ -14,23 +19,24 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open an assignment with QuickClip enabled
-        2. Go to the grader
-        3. ...
+        1. Go to ...
+        2. Select ...
+        3. See ...
     validations:
       required: true
   - type: input
     id: plugin
     attributes:
-      label: QuickClip version
+      label: Plugin version
       description: Shown under Site administration > Plugins > Plugins overview.
+      placeholder: e.g. 0.7.1
     validations:
       required: true
   - type: input
     id: moodle
     attributes:
       label: Moodle version
-      placeholder: e.g. 5.3 (Build 20261013)
+      placeholder: e.g. 5.3
     validations:
       required: true
   - type: input
@@ -41,10 +47,11 @@ body:
   - type: input
     id: browser
     attributes:
-      label: Browser
-      description: Voice notes and screen clips depend on the browser. Please include its version.
+      label: Browser and theme
+      placeholder: e.g. Firefox 145, Boost
   - type: textarea
     id: logs
     attributes:
-      label: Error messages or debugging output
+      label: Error messages
+      description: With debugging set to DEVELOPER, paste the messages here.
       render: text

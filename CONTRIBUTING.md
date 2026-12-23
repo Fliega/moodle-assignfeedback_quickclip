@@ -1,11 +1,38 @@
 # Contributing
 
-Thank you for helping to improve QuickClip.
+Bug reports, proposals and pull requests are welcome. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
-1. Fork the repository and create a branch named `feature/<topic>` or `fix/<topic>`.
-2. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle).
-3. Run [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) locally (phplint, phpcs, phpdoc, validate, savepoints, mustache, grunt, phpunit and behat).
-4. Keep one change per pull request, with a descriptive title, and add an entry to `CHANGELOG.md`.
-5. Open the pull request against `main`. The repository owner squash-merges it once CI passes.
+## Reporting problems and proposing changes
 
-By contributing you agree that your contribution is licensed under the GNU GPL v3 or later, the same licence as the project.
+Use the [issue forms](https://github.com/Fliega/moodle-assignfeedback_quickclip/issues/new/choose). For larger changes, open an issue before writing code, so the approach can be
+agreed first. Security problems are reported privately, see [SECURITY.md](SECURITY.md).
+
+## Pull requests
+
+1. Fork the repository and create a branch from `main`, named `fix/<topic>` or `feature/<topic>`.
+2. Limit the change to one topic.
+3. Follow the [Moodle coding style](https://moodledev.io/general/development/policies/codingstyle). Add language strings to
+   `lang/en/assignfeedback_quickclip.php`, in alphabetical order.
+4. Add or update PHPUnit or Behat tests for the changed behaviour.
+5. After changes in `amd/src`, rebuild `amd/build` from the Moodle root with
+   `npx grunt amd --root=mod/assign/feedback/quickclip`.
+6. Update `CHANGELOG.md`, and `UPGRADING.md` for changes to an API or the database.
+7. Open a pull request against `main`. Describe what it changes and how it was tested.
+
+Continuous integration runs [moodle-plugin-ci](https://moodlehq.github.io/moodle-plugin-ci/) on every pull request. All
+required checks have to pass before a change is merged. The maintainer merges pull requests as squash commits.
+
+## Running the tests
+
+From the Moodle root, after setting up
+[PHPUnit](https://moodledev.io/general/development/tools/phpunit) and [Behat](https://moodledev.io/general/development/tools/behat):
+
+```bash
+vendor/bin/phpunit --testsuite assignfeedback_quickclip_testsuite
+php admin/tool/behat/cli/run.php --tags=@assignfeedback_quickclip
+```
+
+## License
+
+Contributions are accepted under the GNU General Public License v3 or later, the license of this project.

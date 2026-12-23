@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/Fliega
-    about: Please report security issues privately as described in SECURITY.md, never in a public issue.
-  - name: Questions and support
-    url: https://github.com/Fliega/moodle-assignfeedback_quickclip/blob/main/SUPPORT.md
-    about: Where to ask questions about installing and using QuickClip.
+  - name: Security problem
+    url: https://github.com/Fliega/moodle-assignfeedback_quickclip/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.
+  - name: Question about installation or use
+    url: https://github.com/Fliega/moodle-assignfeedback_quickclip/discussions
+    about: Ask questions in Discussions.
