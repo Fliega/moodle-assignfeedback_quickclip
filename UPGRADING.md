@@ -1,5 +1,10 @@
 # Upgrading
 
+## 0.7.2
+
+* New column `transcriptdraft` in `assignfeedback_quickclip_grade`, 1 while the transcript is an automatic draft that no grader has saved.
+* New `assign_feedback_quickclip::get_checked_transcript()`. Code that shows the transcript outside of the grading form should use it instead of the `transcript` column. `get_editor_text('transcript', ...)`, and with it the web services of the assignment, return an empty text for a draft.
+
 ## 0.7.1
 
 No database changes.

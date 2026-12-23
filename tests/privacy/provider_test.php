@@ -163,6 +163,26 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
+     * An export does not show the student a transcript that no grader has checked.
+     *
+     * @return void
+     */
+    public function test_export_leaves_out_draft(): void {
+        global $DB;
+
+        $student = $this->students['Lena'];
+        $grade = $this->grades[$student->id];
+        $DB->set_field('assignfeedback_quickclip_grade', 'transcriptdraft', 1, ['grade' => $grade->id]);
+        $request = new assign_plugin_request_data($this->context, $this->assign, $grade, ['Attempt 1'], $student);
+        provider::export_feedback_user_data($request);
+        $data = writer::with_context($this->context)->get_data(
+            ['Attempt 1', get_string('privacy:path:feedback', 'assignfeedback_quickclip')]
+        );
+        $this->assertSame('', $data->transcript);
+        $this->assertSame(get_string('yes'), $data->transcriptdraft);
+    }
+
+    /**
      * Deleting one grade removes its feedback, files and usage only.
      *
      * @return void

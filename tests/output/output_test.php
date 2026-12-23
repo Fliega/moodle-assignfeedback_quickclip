@@ -226,6 +226,62 @@ final class output_test extends \advanced_testcase {
     }
 
     /**
+     * An automatic transcript reaches the student only after a grader has saved it, also without a change.
+     *
+     * @return void
+     */
+    public function test_transcript_draft_is_hidden(): void {
+        global $DB;
+
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+        $form = (object)[
+            'assignfeedbackquickclip_editor' => ['text' => '<p>Good structure.</p>', 'format' => FORMAT_HTML],
+            'assignfeedbackquickclip_payload' => '{}',
+        ];
+        $this->plugin->save($grade, $form);
+        $DB->set_field('assignfeedback_quickclip_grade', 'transcript', 'Misheard words.', ['grade' => $grade->id]);
+        $DB->set_field('assignfeedback_quickclip_grade', 'transcriptdraft', 1, ['grade' => $grade->id]);
+
+        $this->assertStringNotContainsString('Misheard words.', $this->plugin->view($grade));
+        $this->assertSame('', $this->plugin->get_editor_text('transcript', $grade->id));
+
+        // Saving without the transcript field, as a web service may do, confirms nothing.
+        $this->plugin->save($grade, $form);
+        $this->assertSame('', $this->plugin->get_editor_text('transcript', $grade->id));
+
+        $form->assignfeedbackquickclip_transcript = 'Misheard words.';
+        $this->assertTrue($this->plugin->is_feedback_modified($grade, $form));
+        $this->plugin->save($grade, $form);
+        $this->assertFalse($this->plugin->is_feedback_modified($grade, $form));
+        $this->assertSame('Misheard words.', $this->plugin->get_editor_text('transcript', $grade->id));
+        $this->assertStringContainsString('Misheard words.', $this->plugin->view($grade));
+    }
+
+    /**
+     * The grading form shows the draft to the grader and says that it is one.
+     *
+     * @return void
+     */
+    public function test_form_marks_draft(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/formslib.php');
+
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+        $label = get_string('transcriptdraft', 'assignfeedback_quickclip');
+        $this->plugin->save($grade, (object)['assignfeedbackquickclip_payload' => '{}']);
+        foreach ([0, 1] as $draft) {
+            $DB->set_field('assignfeedback_quickclip_grade', 'transcript', 'Some words.', ['grade' => $grade->id]);
+            $DB->set_field('assignfeedback_quickclip_grade', 'transcriptdraft', $draft, ['grade' => $grade->id]);
+            $mform = new \MoodleQuickForm('grading', 'post', '');
+            $data = new \stdClass();
+            $this->plugin->get_form_elements_for_user($grade, $mform, $data, (int)$this->student->id);
+            $this->assertSame('Some words.', $data->assignfeedbackquickclip_transcript);
+            $shown = $mform->getElement('assignfeedbackquickclip_transcript')->getLabel();
+            $this->assertSame((bool)$draft, $shown === $label);
+        }
+    }
+
+    /**
      * The app template binds the plugin data of the submission status.
      *
      * @return void

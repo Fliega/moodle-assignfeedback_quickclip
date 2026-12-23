@@ -64,7 +64,8 @@ Any grader can export the libraries they see. Importing needs the same capabilit
 ## Voice note transcripts
 
 If transcripts are switched on and a grader saves a voice note without typing a transcript, an ad hoc task sends the
-recording to the configured service and stores the result as an editable draft. The task never replaces text typed by
+recording to the configured service and stores the result as an editable draft. The grading form marks the draft. The student does not see it before a grader
+has checked it and saved the form. The task never replaces text typed by
 the grader, skips notes that were replaced in the meantime, and is retried by cron if the service is unavailable. The
 course language is sent to the service if the course forces one.
 

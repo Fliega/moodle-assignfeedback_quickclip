@@ -4,6 +4,12 @@ All notable changes to `assignfeedback_quickclip` are listed here. Versions foll
 
 ## Unreleased
 
+## 0.7.2
+
+* Security: a transcript drafted by the speech-to-text service stays hidden from the student until a grader has saved it with the grading form. Before, students could see an unchecked draft if the feedback was already released. The form marks such a draft.
+* Drafts stored by earlier versions cannot be told apart from checked transcripts and stay visible.
+* The privacy registry names everything an announcement draft sends to the AI provider: name of the assignment, snippet titles, their share of submissions and the language code.
+
 ## 0.7.1
 
 * Security: the placeholders `{{firstname}}`, `{{lastname}}` and `{{fullname}}` stay empty while an assignment is marked anonymously. Before, they showed graders the name of the student.

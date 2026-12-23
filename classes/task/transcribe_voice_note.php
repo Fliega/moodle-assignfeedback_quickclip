@@ -28,6 +28,7 @@ use stored_file;
  *
  * Queued when a grader saves a voice note without typing a transcript. The transcript is only written while the
  * voice note is unchanged and the transcript field is still empty, so the task never overwrites the grader's text.
+ * The draft stays hidden from the student until a grader has saved it with the grading form.
  * Failed requests are retried by the task manager.
  *
  * @package    assignfeedback_quickclip
@@ -146,8 +147,13 @@ class transcribe_voice_note extends adhoc_task {
             mtrace('The grader added a transcript in the meantime; nothing changed.');
             return;
         }
-        $DB->set_field_select('assignfeedback_quickclip_grade', 'transcript', $text, $select, $params);
-        $DB->set_field('assignfeedback_quickclip_grade', 'timemodified', time(), ['id' => $feedback->id]);
+        // Text and mark are written together, so students never see the draft in between.
+        $DB->execute(
+            "UPDATE {assignfeedback_quickclip_grade}
+                SET transcript = :transcript, transcriptdraft = 1, timemodified = :now
+              WHERE $select",
+            $params + ['transcript' => $text, 'now' => time()]
+        );
 
         require_once($CFG->dirroot . '/mod/assign/locallib.php');
         $assign = new \assign($context, null, null);
