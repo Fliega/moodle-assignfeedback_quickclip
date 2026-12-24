@@ -36,8 +36,8 @@ class backup_assignfeedback_quickclip_subplugin extends backup_subplugin {
         $wrapper = new backup_nested_element($this->get_recommended_name());
 
         $feedback = new backup_nested_element('feedback_quickclip', null, [
-            'grade', 'renderedhtml', 'renderedformat', 'snippetsjson', 'transcript', 'audioduration',
-            'timecreated', 'timemodified',
+            'grade', 'renderedhtml', 'renderedformat', 'snippetsjson', 'transcript', 'transcriptdraft',
+            'audioduration', 'timecreated', 'timemodified',
         ]);
         $usages = new backup_nested_element('quickclip_usages');
         $usage = new backup_nested_element('quickclip_usage', ['id'], ['snippetid', 'userid', 'graderid', 'timecreated']);

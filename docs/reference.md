@@ -7,7 +7,7 @@ Stored data, web services, events and test tools. Installation and settings are 
 | Table | Contents |
 | --- | --- |
 | `assignfeedback_quickclip_bank` | Snippets in the personal, assignment, course and category libraries |
-| `assignfeedback_quickclip_grade` | Feedback note, snippets used, transcript and length of the voice note for each graded submission |
+| `assignfeedback_quickclip_grade` | Feedback note, snippets used, transcript, whether it is an unchecked draft, and length of the voice note for each graded submission |
 | `assignfeedback_quickclip_usage` | Use of snippets in each assignment for class insights |
 
 Voice notes and screen clips are stored in the `quickclip_audio` and `quickclip_clips` file areas of the assignment.

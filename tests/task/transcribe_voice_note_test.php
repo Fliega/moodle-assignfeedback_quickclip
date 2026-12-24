@@ -132,6 +132,10 @@ final class transcribe_voice_note_test extends \advanced_testcase {
             'Gute Gliederung, aber die Quellen fehlen.',
             $DB->get_field('assignfeedback_quickclip_grade', 'transcript', ['grade' => $this->grade->id])
         );
+        $this->assertEquals(
+            1,
+            $DB->get_field('assignfeedback_quickclip_grade', 'transcriptdraft', ['grade' => $this->grade->id])
+        );
         $events = $sink->get_events();
         $this->assertCount(1, $events);
         $this->assertInstanceOf(\assignfeedback_quickclip\event\transcript_drafted::class, $events[0]);

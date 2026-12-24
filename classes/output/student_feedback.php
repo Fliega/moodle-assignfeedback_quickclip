@@ -174,12 +174,12 @@ class student_feedback implements named_templatable, renderable {
     }
 
     /**
-     * Transcript of the voice note, empty without one.
+     * Transcript of the voice note, empty without one and while it is an unchecked draft.
      *
      * @return string
      */
     protected function get_transcript(): string {
-        return trim((string)($this->feedback->transcript ?? ''));
+        return \assign_feedback_quickclip::get_checked_transcript($this->feedback);
     }
 
     /**

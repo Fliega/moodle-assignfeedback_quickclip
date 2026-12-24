@@ -115,6 +115,7 @@ final class backup_restore_test extends \advanced_testcase {
             'renderedformat' => FORMAT_HTML,
             'snippetsjson' => json_encode($references),
             'transcript' => 'Your thesis needs a clearer claim.',
+            'transcriptdraft' => 1,
             'audioduration' => 7,
             'timecreated' => time(),
             'timemodified' => time(),
@@ -200,6 +201,7 @@ final class backup_restore_test extends \advanced_testcase {
 
         $feedback = $DB->get_record('assignfeedback_quickclip_grade', ['assignment' => $newassign->id], '*', MUST_EXIST);
         $this->assertSame('Your thesis needs a clearer claim.', $feedback->transcript);
+        $this->assertEquals(1, $feedback->transcriptdraft);
         $this->assertSame(
             [$newid, (int)$this->personal->id],
             array_column(json_decode($feedback->snippetsjson, true), 'id')

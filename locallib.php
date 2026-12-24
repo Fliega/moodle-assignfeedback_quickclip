@@ -346,7 +346,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             $mform->addElement(
                 'textarea',
                 self::PREFIX . '_transcript',
-                get_string('transcript', self::COMPONENT),
+                get_string(empty($feedback->transcriptdraft) ? 'transcript' : 'transcriptdraft', self::COMPONENT),
                 ['rows' => 3, 'class' => 'qclip-transcript']
             );
             $mform->setType(self::PREFIX . '_transcript', PARAM_TEXT);
@@ -483,6 +483,10 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         if ($values->transcript !== null && (string)($feedback->transcript ?? '') !== $values->transcript) {
             return true;
         }
+        if ($values->transcript !== null && !empty($feedback->transcriptdraft)) {
+            // Saving an unchanged draft is how the grader confirms it.
+            return true;
+        }
         if ($this->decode_snippets($feedback->snippetsjson ?? null) != $values->snippets) {
             return true;
         }
@@ -582,6 +586,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         $record->snippetsjson = json_encode($snippets);
         if ($values->transcript !== null) {
             $record->transcript = $values->transcript;
+            $record->transcriptdraft = 0;
         }
         $record->audioduration = $audio->duration;
         $record->timemodified = $now;
@@ -811,7 +816,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             return (string)$feedback->renderedhtml;
         }
         if ($name === 'transcript') {
-            return (string)$feedback->transcript;
+            return self::get_checked_transcript($feedback);
         }
         return '';
     }
@@ -829,6 +834,19 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         }
         $feedback = $this->get_feedback((int)$gradeid);
         return (int)($feedback->renderedformat ?? FORMAT_HTML);
+    }
+
+    /**
+     * Transcript that may be shown outside of the grading form.
+     *
+     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @return string Empty while the transcript is an automatic draft that no grader has saved.
+     */
+    public static function get_checked_transcript(?stdClass $feedback): string {
+        if (!$feedback || !empty($feedback->transcriptdraft)) {
+            return '';
+        }
+        return trim((string)($feedback->transcript ?? ''));
     }
 
     /**
@@ -868,7 +886,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         if ($this->has_note_text($feedback) || $this->decode_snippets($feedback->snippetsjson ?? null)) {
             return false;
         }
-        if (trim((string)($feedback->transcript ?? '')) !== '') {
+        if (self::get_checked_transcript($feedback) !== '') {
             return false;
         }
         return $this->count_files($gradeid, self::FILEAREA_AUDIO) === 0

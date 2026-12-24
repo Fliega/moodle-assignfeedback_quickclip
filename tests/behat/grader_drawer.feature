@@ -194,8 +194,8 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
     When I click on "Class pulse" "button" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
     Then I should see "Most frequent issues" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
-    And I should see "Base case missing" in the ".qclip-pulse ol li:nth-child(1)" "css_element"
-    And I should see "Slicing copies lists" in the ".qclip-pulse ol li:nth-child(2)" "css_element"
+    And I should see "Base case missing" in the "//div[@class='qclip-pulse']//ol/li[1]" "xpath_element"
+    And I should see "Slicing copies lists" in the "//div[@class='qclip-pulse']//ol/li[2]" "xpath_element"
     And I should not see "Clear variable names" in the ".qclip-pulse ol" "css_element"
     And I click on "Draft class announcement" "button"
     And "Draft class announcement" "dialogue" should be visible

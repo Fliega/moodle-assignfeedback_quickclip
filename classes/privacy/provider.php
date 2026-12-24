@@ -73,6 +73,7 @@ class provider implements
             'renderedhtml' => 'privacy:metadata:grade:renderedhtml',
             'snippetsjson' => 'privacy:metadata:grade:snippetsjson',
             'transcript' => 'privacy:metadata:grade:transcript',
+            'transcriptdraft' => 'privacy:metadata:grade:transcriptdraft',
             'audioduration' => 'privacy:metadata:grade:audioduration',
             'timecreated' => 'privacy:metadata:timecreated',
             'timemodified' => 'privacy:metadata:timemodified',
@@ -421,7 +422,8 @@ class provider implements
             $writer->export_data($path, (object)[
                 'note' => format_text((string)$feedback->renderedhtml, (int)$feedback->renderedformat, ['context' => $context]),
                 'categories' => $categories,
-                'transcript' => (string)$feedback->transcript,
+                'transcript' => \assign_feedback_quickclip::get_checked_transcript($feedback),
+                'transcriptdraft' => transform::yesno((bool)$feedback->transcriptdraft),
                 'audioduration' => \assign_feedback_quickclip::format_duration((int)$feedback->audioduration),
                 'timecreated' => transform::datetime($feedback->timecreated),
                 'timemodified' => transform::datetime($feedback->timemodified),

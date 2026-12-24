@@ -32,6 +32,8 @@
 function xmldb_assignfeedback_quickclip_upgrade($oldversion) {
     global $DB;
 
+    $dbman = $DB->get_manager();
+
     if ($oldversion < 2026121802) {
         // Transcripts are now drafted by a Whisper-compatible service; the former option had no backend.
         if (get_config('assignfeedback_quickclip', 'transcription') === 'coreai') {
@@ -53,6 +55,16 @@ function xmldb_assignfeedback_quickclip_upgrade($oldversion) {
         }
 
         upgrade_plugin_savepoint(true, 2026121802, 'assignfeedback', 'quickclip');
+    }
+
+    if ($oldversion < 2026122301) {
+        // Automatic transcripts are held back from students until a grader has saved them.
+        $table = new xmldb_table('assignfeedback_quickclip_grade');
+        $field = new xmldb_field('transcriptdraft', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'transcript');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026122301, 'assignfeedback', 'quickclip');
     }
 
     return true;
