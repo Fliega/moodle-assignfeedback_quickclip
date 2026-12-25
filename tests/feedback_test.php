@@ -196,7 +196,7 @@ final class feedback_test extends \advanced_testcase {
      * @return void
      */
     public function test_pluginfile_separate_groups(): void {
-        global $CFG, $DB;
+        global $CFG, $DB, $PAGE;
         require_once($CFG->dirroot . '/mod/assign/feedback/quickclip/lib.php');
 
         $grade = $this->assign->get_user_grade((int)$this->student->id, true);
@@ -218,6 +218,8 @@ final class feedback_test extends \advanced_testcase {
         $tutor = $dg->create_and_enrol($course, 'teacher');
         $dg->create_group_member(['groupid' => $dg->create_group(['courseid' => $courseid])->id, 'userid' => $tutor->id]);
         $this->setUser($tutor);
+        // On MySQL the welcome mail of the enrolment is sent at once and has set up the theme of the page.
+        $PAGE = new \moodle_page();
         $this->assertFalse(assignfeedback_quickclip_pluginfile(
             $course,
             $cm,
