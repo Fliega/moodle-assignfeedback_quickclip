@@ -76,7 +76,7 @@ Privacy API.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 0.7.2 (beta) |
+| Release | 0.7.3 (beta) |
 | Dependencies | None |
 
 Automated tests run on Moodle 4.5, 5.0, 5.2 and 5.3 and on the development branch. Recording needs a current version of

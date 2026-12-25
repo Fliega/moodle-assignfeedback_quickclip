@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'assignfeedback_quickclip';
-$plugin->version = 2026122301;
+$plugin->version = 2026122500;
 $plugin->requires = 2024100700;
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.7.2';
+$plugin->release = '0.7.3';

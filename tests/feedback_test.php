@@ -191,6 +191,47 @@ final class feedback_test extends \advanced_testcase {
     }
 
     /**
+     * With separate groups a voice note is not sent to a grader of another group.
+     *
+     * @return void
+     */
+    public function test_pluginfile_separate_groups(): void {
+        global $CFG, $DB, $PAGE;
+        require_once($CFG->dirroot . '/mod/assign/feedback/quickclip/lib.php');
+
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+        $context = $this->assign->get_context();
+        get_file_storage()->create_file_from_string([
+            'contextid' => $context->id,
+            'component' => 'assignfeedback_quickclip',
+            'filearea' => 'quickclip_audio',
+            'itemid' => $grade->id,
+            'filepath' => '/',
+            'filename' => 'note.wav',
+        ], self::wav(1));
+        $courseid = (int)$this->assign->get_course()->id;
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $context->instanceid]);
+        rebuild_course_cache($courseid, true);
+        [$course, $cm] = get_course_and_cm_from_cmid($context->instanceid, 'assign');
+
+        $dg = $this->getDataGenerator();
+        $tutor = $dg->create_and_enrol($course, 'teacher');
+        $dg->create_group_member(['groupid' => $dg->create_group(['courseid' => $courseid])->id, 'userid' => $tutor->id]);
+        $this->setUser($tutor);
+        // On MySQL the welcome mail of the enrolment is sent at once and has set up the theme of the page.
+        $PAGE = new \moodle_page();
+        $this->assertFalse(assignfeedback_quickclip_pluginfile(
+            $course,
+            $cm,
+            $context,
+            'quickclip_audio',
+            [(string)$grade->id, 'note.wav'],
+            false,
+            ['dontdie' => true]
+        ));
+    }
+
+    /**
      * The grading fields are accepted by mod_assign_save_grade.
      *
      * @return void

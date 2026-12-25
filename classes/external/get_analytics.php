@@ -60,11 +60,13 @@ class get_analytics extends base {
 
         $enabled = analytics_engine::is_enabled();
         $assignmentid = (int)$assign->get_instance()->id;
-        $summary = $enabled ? analytics_engine::get_summary($assignmentid) : (object)[
+        $visible = analytics_engine::get_visible_students($assign);
+        $summary = $enabled ? analytics_engine::get_summary($assignmentid, $visible) : (object)[
             'students' => 0, 'uses' => 0, 'snippets' => 0, 'graders' => 0,
         ];
-        $issues = $enabled ? analytics_engine::get_top_issues($assignmentid, max(1, min(20, $limit))) : [];
-        $graders = $enabled ? analytics_engine::get_grader_consistency($assignmentid) : [];
+        $issues = $enabled
+            ? analytics_engine::get_top_issues($assignmentid, max(1, min(20, $limit)), userids: $visible) : [];
+        $graders = $enabled ? analytics_engine::get_grader_consistency($assignmentid, $visible) : [];
 
         return [
             'enabled' => $enabled,

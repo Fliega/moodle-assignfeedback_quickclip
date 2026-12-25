@@ -42,10 +42,14 @@ class announcement_writer {
      */
     public static function draft(\assign $assign, bool $useai = true): stdClass {
         $context = $assign->get_context();
-        $name = format_string($assign->get_instance()->name, true, ['context' => $context]);
+        $name = format_string($assign->get_instance()->name, true, ['context' => $context, 'escape' => false]);
         // The draft is meant for students, so personal snippets of other graders stay out of it.
         $issues = analytics_engine::is_enabled()
-            ? analytics_engine::get_top_issues(assignmentid: (int)$assign->get_instance()->id, otherspersonal: false)
+            ? analytics_engine::get_top_issues(
+                assignmentid: (int)$assign->get_instance()->id,
+                otherspersonal: false,
+                userids: analytics_engine::get_visible_students($assign)
+            )
             : [];
 
         $message = null;
@@ -68,7 +72,7 @@ class announcement_writer {
      * Plain draft from language strings.
      *
      * @param string $name Assignment name.
-     * @param stdClass[] $issues Issues from analytics_engine::get_top_issues(), titles already formatted.
+     * @param stdClass[] $issues Issues from analytics_engine::get_top_issues(), titles as plain text.
      * @return string HTML.
      */
     public static function build_template(string $name, array $issues): string {
@@ -78,7 +82,7 @@ class announcement_writer {
         $items = '';
         foreach ($issues as $issue) {
             $items .= \html_writer::tag('li', get_string('announcementitem', 'assignfeedback_quickclip', (object)[
-                'title' => $issue->title,
+                'title' => s($issue->title),
                 'share' => (int)$issue->share,
             ]));
         }
@@ -132,7 +136,7 @@ class announcement_writer {
 
         $lines = [];
         foreach ($issues as $issue) {
-            $lines[] = '- ' . html_entity_decode(strip_tags($issue->title), ENT_QUOTES, 'UTF-8') . ' (' . (int)$issue->share . '%)';
+            $lines[] = '- ' . $issue->title . ' (' . (int)$issue->share . '%)';
         }
         $prompt = "Write a short, encouraging announcement for the students of a course about the assignment \"{$name}\". " .
             "While grading, these issues came up most often (share of submissions in brackets):\n" . implode("\n", $lines) .

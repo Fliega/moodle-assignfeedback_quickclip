@@ -134,6 +134,31 @@ final class snippets_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * With separate groups a grader only gets the details of students in the own groups.
+     *
+     * @return void
+     */
+    public function test_separate_groups(): void {
+        global $DB;
+
+        $dg = $this->getDataGenerator();
+        $courseid = (int)$this->cm->course;
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $this->cm->id]);
+        rebuild_course_cache($courseid, true);
+        $course = get_course($courseid);
+        $tutor = $dg->create_and_enrol($course, 'teacher');
+        $other = $dg->create_and_enrol($course, 'student');
+        $group = $dg->create_group(['courseid' => $courseid]);
+        $dg->create_group_member(['groupid' => $group->id, 'userid' => $tutor->id]);
+        $dg->create_group_member(['groupid' => $group->id, 'userid' => $this->student->id]);
+
+        $this->setUser($tutor);
+        $this->assertArrayHasKey('snippets', $this->call(get_snippets::class, [$this->cm->id, (int)$this->student->id]));
+        $this->expectException(\invalid_parameter_exception::class);
+        $this->call(get_snippets::class, [$this->cm->id, (int)$other->id]);
+    }
+
+    /**
      * Assignment snippets can be reordered and are copied into the assignment settings.
      *
      * @return void

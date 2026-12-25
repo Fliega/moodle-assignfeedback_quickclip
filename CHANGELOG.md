@@ -2,7 +2,13 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
-## Unreleased
+## 0.7.3
+
+* Security: in assignments with separate groups, a grader could read the name and grade of students in other groups through the snippets service, and download their voice notes and clips. Both follow the group rules now.
+* Class insights and announcement drafts count only the students a grader may see.
+* The shortcut for "Save and show next" also saves text that was just typed in the feedback editor. Before, the grade was stored and the text was lost.
+* Titles with characters such as `&` are shown correctly in class insights and announcement drafts.
+* Category and point labels have enough contrast in Boost, and the icon buttons of a snippet are large enough for a finger.
 
 ## 0.7.2
 

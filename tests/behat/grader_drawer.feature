@@ -87,6 +87,19 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And the QuickClip note should contain "Amelia, your function never stops for an empty list."
     And I should see "Inserted" in the "Base case missing" "assignfeedback_quickclip > snippet"
 
+  Scenario: The save shortcut keeps the text of the feedback editor
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    And I set the field "Grade out of 100" to "72"
+    And I click on "Insert snippet Base case missing" "button"
+    And the QuickClip note should contain "Lukas, your function never stops for an empty list."
+    When I press the alt s key
+    And I log out
+    And I am on the "Recursion lab" Activity page logged in as student1
+    And I expand the QuickClip feedback
+    Then I should see "Lukas, your function never stops for an empty list." in the "QuickClip Snippets & Voice" "table_row"
+
   Scenario: Point adjustments of snippets change the grade when the assignment allows them
     Given the following config values are set as admin:
       | allowdeltas | 1 | assignfeedback_quickclip |
