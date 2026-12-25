@@ -64,7 +64,11 @@ class get_snippets extends base {
             'userid' => $userid,
         ]);
         [$assign, $context] = self::load_assignment($cmid);
-        if ($userid > 0 && !$assign->get_participant($userid)) {
+        // The placeholders carry the name and grade of the student, so the group rules of the assignment apply as well.
+        if (
+            $userid > 0 && (!$assign->get_participant($userid)
+                || !groups_user_groups_visible($assign->get_course(), $userid, $assign->get_course_module()))
+        ) {
             throw new invalid_parameter_exception('The user is not a participant of this assignment.');
         }
 

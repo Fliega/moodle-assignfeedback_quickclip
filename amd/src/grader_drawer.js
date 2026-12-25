@@ -1102,6 +1102,9 @@ class Drawer {
         if (!button || button.disabled) {
             return false;
         }
+        // The shortcut leaves the focus in the editor.
+        this.note.save();
+        this.comments.save();
         button.click();
         return true;
     }

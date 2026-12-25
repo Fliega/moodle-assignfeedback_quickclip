@@ -69,6 +69,9 @@ function assignfeedback_quickclip_pluginfile(
     if (!$assign->can_view_submission($userid)) {
         return false;
     }
+    if ($userid !== (int)$USER->id && !groups_user_groups_visible($course, $userid, $cm)) {
+        return false;
+    }
 
     // Students see QuickClip feedback only after it has been released through the marking workflow.
     $isgrader = has_capability('mod/assign:grade', $context);

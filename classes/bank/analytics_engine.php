@@ -48,21 +48,57 @@ class analytics_engine {
     }
 
     /**
+     * Students the current user may see in an assignment. With separate groups these are the members of the own groups.
+     *
+     * @param \assign $assign Assignment.
+     * @return int[]|null User ids, null without a limit.
+     */
+    public static function get_visible_students(\assign $assign): ?array {
+        $cm = $assign->get_course_module();
+        if (
+            groups_get_activity_groupmode($cm, $assign->get_course()) != SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', $assign->get_context())
+        ) {
+            return null;
+        }
+        $groups = groups_get_activity_allowed_groups($cm);
+        return $groups ? array_map('intval', array_keys(groups_get_groups_members(array_keys($groups)))) : [];
+    }
+
+    /**
+     * Condition that limits the use records to some students.
+     *
+     * @param int[]|null $userids User ids, null without a limit.
+     * @param string $column Column with the student.
+     * @return array SQL that starts with AND, or an empty string, and its parameters.
+     */
+    protected static function student_condition(?array $userids, string $column): array {
+        global $DB;
+        if ($userids === null) {
+            return ['', []];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'student', true, 0);
+        return [" AND $column $insql", $params];
+    }
+
+    /**
      * Totals of one assignment.
      *
      * @param int $assignmentid assign.id
+     * @param int[]|null $userids Students to count, null for all.
      * @return stdClass students (with at least one snippet), uses, snippets (distinct), graders.
      */
-    public static function get_summary(int $assignmentid): stdClass {
+    public static function get_summary(int $assignmentid, ?array $userids = null): stdClass {
         global $DB;
 
+        [$students, $params] = self::student_condition($userids, 'userid');
         $sql = "SELECT COUNT(1) AS uses,
                        COUNT(DISTINCT userid) AS students,
                        COUNT(DISTINCT snippetid) AS snippets,
                        COUNT(DISTINCT graderid) AS graders
                   FROM {" . snippet_manager::USAGE_TABLE . "}
-                 WHERE assignment = :assignment";
-        $row = $DB->get_record_sql($sql, ['assignment' => $assignmentid]);
+                 WHERE assignment = :assignment $students";
+        $row = $DB->get_record_sql($sql, ['assignment' => $assignmentid] + $params);
 
         return (object)[
             'students' => (int)($row->students ?? 0),
@@ -81,13 +117,15 @@ class analytics_engine {
      * @param int $limit Largest number of issues.
      * @param string[] $categories Snippet categories that count.
      * @param bool $otherspersonal Whether personal snippets of other graders are included, under a neutral title.
+     * @param int[]|null $userids Students to count, null for all.
      * @return stdClass[] snippetid, title, category, pointdelta, students, share (percent of students with feedback).
      */
     public static function get_top_issues(
         int $assignmentid,
         int $limit = self::TOP_LIMIT,
         array $categories = self::ISSUE_CATEGORIES,
-        bool $otherspersonal = true
+        bool $otherspersonal = true,
+        ?array $userids = null
     ): array {
         global $DB, $USER;
 
@@ -96,10 +134,10 @@ class analytics_engine {
             return [];
         }
         [$insql, $params] = $DB->get_in_or_equal($categories, SQL_PARAMS_NAMED, 'cat');
-        $params['assignment'] = $assignmentid;
-        $visible = '';
+        [$visible, $studentparams] = self::student_condition($userids, 'u.userid');
+        $params += ['assignment' => $assignmentid] + $studentparams;
         if (!$otherspersonal) {
-            $visible = 'AND (b.scope <> :userscope OR b.userid = :viewer)';
+            $visible .= ' AND (b.scope <> :userscope OR b.userid = :viewer)';
             $params += ['userscope' => snippet_manager::SCOPE_USER, 'viewer' => (int)$USER->id];
         }
 
@@ -111,14 +149,15 @@ class analytics_engine {
               ORDER BY COUNT(DISTINCT u.userid) DESC, b.id ASC";
         $rows = $DB->get_records_sql($sql, $params, 0, $limit);
 
-        $total = self::get_summary($assignmentid)->students;
+        $total = self::get_summary($assignmentid, $userids)->students;
         $issues = [];
         foreach ($rows as $row) {
             $students = (int)$row->students;
             $private = $row->scope === snippet_manager::SCOPE_USER && (int)$row->userid !== (int)$USER->id;
             $issues[] = (object)[
                 'snippetid' => (int)$row->id,
-                'title' => $private ? get_string('otherspersonal', 'assignfeedback_quickclip') : format_string($row->title),
+                'title' => $private ? get_string('otherspersonal', 'assignfeedback_quickclip')
+                    : format_string($row->title, true, ['escape' => false]),
                 'category' => $row->category,
                 'pointdelta' => $row->pointdelta === null ? null : round((float)$row->pointdelta, 2),
                 'students' => $students,
@@ -135,11 +174,13 @@ class analytics_engine {
      * by more than DEVIATION_THRESHOLD of its size, or by more than one point when the team average is small.
      *
      * @param int $assignmentid assign.id
+     * @param int[]|null $userids Students to count, null for all.
      * @return stdClass[] graderid, fullname, students, uses, perstudent, categories, avgdelta, deviation, flagged.
      */
-    public static function get_grader_consistency(int $assignmentid): array {
+    public static function get_grader_consistency(int $assignmentid, ?array $userids = null): array {
         global $DB;
 
+        [$visible, $params] = self::student_condition($userids, 'u.userid');
         $sql = "SELECT u.graderid,
                        COUNT(1) AS uses,
                        COUNT(DISTINCT u.userid) AS students,
@@ -150,10 +191,10 @@ class analytics_engine {
                        SUM(COALESCE(b.pointdelta, 0)) AS deltasum
                   FROM {" . snippet_manager::USAGE_TABLE . "} u
                   JOIN {" . snippet_manager::TABLE . "} b ON b.id = u.snippetid
-                 WHERE u.assignment = :assignment
+                 WHERE u.assignment = :assignment $visible
               GROUP BY u.graderid
               ORDER BY u.graderid";
-        $rows = $DB->get_records_sql($sql, ['assignment' => $assignmentid]);
+        $rows = $DB->get_records_sql($sql, ['assignment' => $assignmentid] + $params);
         if (!$rows) {
             return [];
         }

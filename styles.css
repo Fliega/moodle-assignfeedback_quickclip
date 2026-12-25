@@ -154,6 +154,12 @@
     overflow-wrap: anywhere;
 }
 
+/* Icon buttons without padding still need room for a finger. */
+.qclip-snippet .btn-link {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+
 /* Reordering: drag handle, drop marker and the "Move snippet" dialogue */
 .qclip-drag-handle {
     cursor: grab;
@@ -206,27 +212,28 @@
     font-weight: 600;
 }
 
-.qclip-pill-strength {
+/* Two classes, because the theme's own .badge colour comes later in the style sheet. */
+.badge.qclip-pill-strength {
     background-color: var(--qclip-strength-bg);
     color: var(--qclip-strength-fg);
 }
 
-.qclip-pill-improve {
+.badge.qclip-pill-improve {
     background-color: var(--qclip-improve-bg);
     color: var(--qclip-improve-fg);
 }
 
-.qclip-pill-critical {
+.badge.qclip-pill-critical {
     background-color: var(--qclip-critical-bg);
     color: var(--qclip-critical-fg);
 }
 
-.qclip-pill-resource {
+.badge.qclip-pill-resource {
     background-color: var(--qclip-resource-bg);
     color: var(--qclip-resource-fg);
 }
 
-.qclip-delta {
+.badge.qclip-delta {
     color: var(--bs-body-color);
 }
 

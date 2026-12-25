@@ -108,6 +108,40 @@ final class analytics_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * With separate groups the insights count only the students a grader may see.
+     *
+     * @return void
+     */
+    public function test_separate_groups(): void {
+        global $DB;
+        $courseid = (int)$this->cm->course;
+        $DB->set_field('course_modules', 'groupmode', SEPARATEGROUPS, ['id' => $this->cm->id]);
+        rebuild_course_cache($courseid, true);
+        $dg = $this->getDataGenerator();
+        $tutor = $dg->create_and_enrol(get_course($courseid), 'teacher');
+        $group = $dg->create_group(['courseid' => $courseid]);
+        $snippetid = $DB->get_field('assignfeedback_quickclip_bank', 'id', ['title' => 'Sources not cited'], MUST_EXIST);
+        $student = $DB->get_field_sql(
+            'SELECT MIN(userid) FROM {' . \assignfeedback_quickclip\bank\snippet_manager::USAGE_TABLE . '} WHERE snippetid = ?',
+            [$snippetid]
+        );
+        $dg->create_group_member(['groupid' => $group->id, 'userid' => $student]);
+
+        $this->assertSame(3, get_analytics::execute($this->cm->id)['summary']['students']);
+
+        $this->setUser($tutor);
+        $result = get_analytics::execute($this->cm->id);
+        $this->assertSame([0, [], []], [$result['summary']['students'], $result['issues'], $result['graders']]);
+        $this->assertSame(0, draft_announcement::execute($this->cm->id, false)['issues']);
+
+        $dg->create_group_member(['groupid' => $group->id, 'userid' => $tutor->id]);
+        $result = get_analytics::execute($this->cm->id);
+        $this->assertSame([1, 100], [$result['summary']['students'], $result['issues'][0]['share']]);
+        $this->assertSame(1, $result['graders'][0]['students']);
+        $this->assertSame(1, draft_announcement::execute($this->cm->id, false)['issues']);
+    }
+
+    /**
      * Without an AI provider the announcement is built from the template.
      *
      * @return void
@@ -122,6 +156,24 @@ final class analytics_test extends \externallib_advanced_testcase {
         $this->assertStringContainsString('Essay on the Weimar Republic', $result['subject']);
         $this->assertStringContainsString('Sources not cited (67% of submissions)', $result['message']);
         $this->assertStringContainsString('/mod/forum/post.php', $result['posturl']);
+    }
+
+    /**
+     * Special characters are escaped once in the message and not at all in plain text fields.
+     *
+     * @return void
+     */
+    public function test_special_characters(): void {
+        global $DB;
+        $DB->set_field('assign', 'name', 'Q & A', ['id' => $this->cm->instance]);
+        $DB->set_field('assignfeedback_quickclip_bank', 'title', 'Speed & style', ['title' => 'Sources not cited']);
+
+        $this->assertSame('Speed & style', get_analytics::execute($this->cm->id, 5)['issues'][0]['title']);
+        $result = draft_announcement::execute($this->cm->id, false);
+        $this->assertStringContainsString('Q & A', $result['subject']);
+        $this->assertStringContainsString('Q &amp; A', $result['message']);
+        $this->assertStringContainsString('Speed &amp; style (67% of submissions)', $result['message']);
+        $this->assertStringNotContainsString('&amp;amp;', $result['message']);
     }
 
     /**

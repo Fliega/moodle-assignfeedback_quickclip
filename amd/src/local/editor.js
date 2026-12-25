@@ -109,6 +109,13 @@ export default class FeedbackEditor {
     }
 
     /**
+     * Copies the content of TinyMCE to the form field. TinyMCE itself does this only when it loses the focus.
+     */
+    save() {
+        this.getTiny()?.save();
+    }
+
+    /**
      * Calls back whenever the grader selects text in the editor, and forwards key presses.
      *
      * Safe to call repeatedly: an editor is only bound once.
