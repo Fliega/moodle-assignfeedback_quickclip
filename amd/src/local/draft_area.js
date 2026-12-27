@@ -25,20 +25,19 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {send} from './request';
+
 /**
  * Sends a request to one of the file endpoints and returns the decoded answer.
  *
  * @param {String} path Path below wwwroot.
  * @param {FormData} body Request body.
+ * @param {Number} timeout Longest wait for a reply, in milliseconds.
  * @returns {Promise<Object>}
  */
-const post = async(path, body) => {
+const post = async(path, body, timeout = 60000) => {
     body.append('sesskey', M.cfg.sesskey);
-    const response = await fetch(M.cfg.wwwroot + path, {method: 'POST', body, credentials: 'same-origin'});
-    if (!response.ok) {
-        throw new Error(response.statusText);
-    }
-    const data = await response.json();
+    const data = await send(M.cfg.wwwroot + path, {body, credentials: 'same-origin'}, timeout);
     if (data && data.error) {
         throw new Error(data.error);
     }
@@ -95,7 +94,7 @@ export default class DraftArea {
         body.append('savepath', '/');
         body.append('env', 'filemanager');
         this.types.forEach((type) => body.append('accepted_types[]', type));
-        return post('/repository/repository_ajax.php?action=upload', body);
+        return post('/repository/repository_ajax.php?action=upload', body, 600000);
     }
 
     /**

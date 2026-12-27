@@ -26,12 +26,17 @@
 import {getString} from 'core/str';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import {prefetchTemplates} from 'core/prefetch';
+import ChangeChecker from 'mod_assign/grading_form_change_checker';
 import DraftArea from 'assignfeedback_quickclip/local/draft_area';
 import ScreenCapture from 'assignfeedback_quickclip/screen_capture';
 import VoiceRecorder from 'assignfeedback_quickclip/voice_recorder';
 
 /** @var {String} Prefix of the QuickClip form fields. */
 const PREFIX = 'assignfeedbackquickclip';
+
+/** @var {String} Selector that Moodle uses for the grading form. */
+const GRADING_FORM = '[data-region="grade-panel"] .gradeform';
 
 /** @var {String[]} Accepted voice note extensions. */
 const AUDIO_TYPES = ['.webm', '.ogg', '.mp3', '.m4a', '.wav'];
@@ -86,6 +91,8 @@ export default class MediaPanel {
         this.capture = null;
         this.audio = null;
         this.clips = null;
+        // A message about a lost connection must not need the connection to be shown.
+        prefetchTemplates(['core/notification_error']);
 
         const data = root.dataset;
         this.options = {
@@ -101,8 +108,13 @@ export default class MediaPanel {
      * Moves the form fields into the tab and starts the recorder and capture tools.
      */
     init() {
+        // Moodle compares the form as text, so moved fields would count as a change when another learner is shown.
+        const isUnchanged = !ChangeChecker.checkFormForChanges(GRADING_FORM);
         this.initVoice();
         this.initClips();
+        if (isUnchanged) {
+            ChangeChecker.saveFormState(GRADING_FORM);
+        }
     }
 
     /**
@@ -148,6 +160,8 @@ export default class MediaPanel {
         this.recorder = new VoiceRecorder(region.querySelector('[data-region="recorder"]'), {
             maxDuration: this.maxduration,
             onSave: (blob, seconds, filename) => this.saveVoice(blob, seconds, filename),
+            // Moodle then asks before another learner is shown or the page is left.
+            onResult: () => this.markChanged(),
             announce: this.announce,
         });
         region.querySelector('[data-region="audio-upload"]').addEventListener('change', (e) => this.uploadVoice(e));
@@ -195,26 +209,50 @@ export default class MediaPanel {
     }
 
     /**
+     * Whether a recording would be lost when the form is sent now.
+     *
+     * @returns {Boolean}
+     */
+    hasUnsavedRecording() {
+        return !!this.recorder && this.recorder.hasUnsaved();
+    }
+
+    /**
+     * Says that the recording has to be saved or discarded.
+     *
+     * @param {String} message Message.
+     */
+    showUnsavedRecording(message) {
+        this.recorder.showError(message);
+        this.announce(message);
+    }
+
+    /**
      * Replaces the voice note with a new recording.
      *
      * @param {Blob} blob Audio.
      * @param {Number} seconds Length.
      * @param {String} filename File name.
+     * @returns {Promise<Boolean>} Whether the note was saved.
      */
     async saveVoice(blob, seconds, filename) {
         const pending = new Pending('assignfeedback_quickclip/media_panel:voice');
         try {
+            // The new note is uploaded first: when that fails, the present one stays.
             const existing = await this.audio.list();
-            await Promise.all(existing.map((file) => this.audio.remove(file.filename)));
             await this.audio.upload(blob, filename);
+            await Promise.all(existing.map((file) => this.audio.remove(file.filename)));
             this.setAudioDuration(seconds);
             this.markChanged();
             await this.refreshVoice();
             this.announce(await getString('voicesaved', 'assignfeedback_quickclip'));
+            return true;
         } catch (e) {
             showError(e.message);
+            return false;
+        } finally {
+            pending.resolve();
         }
-        pending.resolve();
     }
 
     /**
@@ -235,6 +273,7 @@ export default class MediaPanel {
      *
      * @param {Blob} blob Image.
      * @param {String} filename File name.
+     * @returns {Promise<Boolean>} Whether the clip was attached.
      */
     async attachClip(blob, filename) {
         const pending = new Pending('assignfeedback_quickclip/media_panel:clip');
@@ -242,15 +281,16 @@ export default class MediaPanel {
             const existing = await this.clips.list();
             if (this.maxclips > 0 && existing.length >= this.maxclips) {
                 showError(await getString('clipslimit', 'assignfeedback_quickclip', this.maxclips));
-                return;
+                return false;
             }
             await this.clips.upload(blob, filename);
             this.markChanged();
             await this.refreshClips();
             this.announce(await getString('clipattached', 'assignfeedback_quickclip'));
+            return true;
         } catch (e) {
             showError(e.message);
-            throw e;
+            return false;
         } finally {
             pending.resolve();
         }

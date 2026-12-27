@@ -97,7 +97,7 @@ class get_analytics extends base {
             ]),
             'issues' => new external_multiple_structure(new external_single_structure([
                 'snippetid' => $count('Snippet id'),
-                'title' => new external_value(PARAM_TEXT, 'Snippet title'),
+                'title' => new external_value(PARAM_RAW, 'Snippet title'),
                 'category' => new external_value(PARAM_ALPHA, 'improve or critical'),
                 'pointdelta' => new external_value(PARAM_FLOAT, 'Point adjustment', VALUE_REQUIRED, null, NULL_ALLOWED),
                 'students' => $count('Students whose feedback contains the snippet'),
@@ -105,7 +105,7 @@ class get_analytics extends base {
             ])),
             'graders' => new external_multiple_structure(new external_single_structure([
                 'graderid' => $count('Grader id'),
-                'fullname' => new external_value(PARAM_TEXT, 'Grader name, empty when the account was removed'),
+                'fullname' => new external_value(PARAM_RAW, 'Grader name, empty when the account was removed'),
                 'students' => $count('Students who received snippets from this grader'),
                 'uses' => $count('Snippet insertions'),
                 'perstudent' => new external_value(PARAM_FLOAT, 'Snippets per student'),

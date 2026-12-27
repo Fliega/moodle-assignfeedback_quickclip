@@ -88,6 +88,7 @@ export default class ScreenCapture {
         this.shapes = [];
         this.current = null;
         this.base = null;
+        this.attaching = false;
 
         const capture = root.querySelector('[data-action="capture"]');
         if (capture && !ScreenCapture.isSupported()) {
@@ -388,9 +389,10 @@ export default class ScreenCapture {
      * Flattens image and callouts, applies the crop and hands the result to the drawer.
      */
     async attach() {
-        if (!this.base) {
+        if (!this.base || this.attaching) {
             return;
         }
+        this.attaching = true;
         const pending = new Pending('assignfeedback_quickclip/screen_capture:attach');
         const crop = this.shapes.filter((shape) => shape.tool === 'crop').pop();
         this.shapes = this.shapes.filter((shape) => shape.tool !== 'crop');
@@ -407,9 +409,15 @@ export default class ScreenCapture {
         const extension = blob.type === 'image/webp' ? 'webp' : 'png';
         const stamp = new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, '');
         try {
-            await this.onAttach(blob, 'screen-clip-' + stamp + '.' + extension);
-            this.close();
+            // A clip that could not be uploaded stays open with its marks.
+            if (await this.onAttach(blob, 'screen-clip-' + stamp + '.' + extension)) {
+                this.close();
+            } else if (crop) {
+                this.shapes.push(crop);
+                this.redraw();
+            }
         } finally {
+            this.attaching = false;
             pending.resolve();
         }
     }

@@ -112,7 +112,7 @@ class get_snippets extends base {
             'snippets' => self::snippet_list_structure(),
             'scopes' => new external_multiple_structure(new external_single_structure([
                 'scope' => new external_value(PARAM_ALPHA, 'Library: user, assign, course or category'),
-                'name' => new external_value(PARAM_TEXT, 'Display name'),
+                'name' => new external_value(PARAM_RAW, 'Display name'),
                 'available' => new external_value(PARAM_BOOL, 'Whether the library exists for this assignment'),
                 'canmanage' => new external_value(PARAM_BOOL, 'Whether the current user can add, change and reorder snippets'),
             ])),

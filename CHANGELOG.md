@@ -2,6 +2,23 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 0.7.4
+
+* A grade saved without the QuickClip fields no longer deletes the note and the snippets of a student. This happened with other grading tools, for example GradeFlow, and with the web services `mod_assign_save_grade` and `mod_assign_save_grades`. A field that is not sent, or cannot be read, now keeps its stored value. Empty fields of the grading form still clear it.
+* On slow connections, Moodle asked about unsaved changes when a grader went to the next learner without having changed anything. This no longer happens.
+* Resetting a course with "Delete all submissions" no longer deletes the snippets of its assignments. They go only with the assignment or the course.
+* The snippets of a deleted course are removed from the database.
+* A recording stays in the grading form when its upload fails, and can be sent again. Before, it was lost.
+* A recording that was not saved is no longer lost without a word. Saving the grade stops with a message, and Moodle asks before another learner is shown or the page is left.
+* A recording is kept when the connection is lost before it is stopped.
+* The record button works again after the browser could not start a recording, and no recording starts for a student whose page was left while the browser asked for the microphone.
+* Without a connection, the drawer says in a plain sentence that the server cannot be reached.
+* Saving a snippet after the session has ended no longer replaces the grading page by the login page. The text stays in the form with a message.
+* Snippets, titles and transcripts with a "<", such as "p<0.05", are kept. Before, the list of snippets stayed empty or the text was cut.
+* A reply of the speech-to-text service with broken characters no longer stops the transcript.
+* Text on coloured buttons is readable in dark mode.
+* Moodle 4.5: the badge *Inserted* and the mark for unusual graders have their colours, the list of libraries looks like the other fields, and the button to remove a clip sits in its corner.
+
 ## 0.7.3
 
 * Security: in assignments with separate groups, a grader could read the name and grade of students in other groups through the snippets service, and download their voice notes and clips. Both follow the group rules now.

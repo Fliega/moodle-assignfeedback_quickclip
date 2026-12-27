@@ -90,6 +90,119 @@ class behat_assignfeedback_quickclip extends behat_base {
     }
 
     /**
+     * Gives the browser a microphone with a steady tone, or one that the user has blocked.
+     *
+     * @Given /^the browser has a (?P<state_string>working|blocked) microphone for QuickClip$/
+     * @param string $state Either working or blocked.
+     */
+    public function the_browser_has_a_microphone(string $state): void {
+        $answer = $state === 'blocked' ? "throw new DOMException('Permission denied', 'NotAllowedError');" : "
+            const context = new AudioContext();
+            const tone = context.createOscillator();
+            const target = context.createMediaStreamDestination();
+            tone.connect(target);
+            tone.start();
+            return target.stream;";
+        $this->execute_script("Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: {
+            getUserMedia: async() => {" . $answer . "}
+        }});");
+    }
+
+    /**
+     * Lets one upload of the drawer fail, as with a lost connection.
+     *
+     * @Given the connection is lost during the next QuickClip upload
+     */
+    public function the_next_upload_fails(): void {
+        $this->execute_script("const original = window.fetch;
+            window.fetch = (url, ...rest) => {
+                if (!String(url).includes('action=upload')) {
+                    return original(url, ...rest);
+                }
+                window.fetch = original;
+                return Promise.reject(new TypeError('Failed to fetch'));
+            };");
+    }
+
+    /**
+     * Starts a recording and goes to the next student while the browser still asks for the permission.
+     *
+     * One step, because the browser tests wait after each step until the page has nothing left to do.
+     *
+     * @When I start a QuickClip recording and go to the next student before the microphone is allowed
+     */
+    public function i_record_and_go_on(): void {
+        $this->execute_script("document.querySelector('[data-region=\"recorder\"] [data-action=\"record\"]').click();
+            document.querySelector('[data-action=\"next-user\"]').click();");
+    }
+
+    /**
+     * Gives the browser a microphone whose permission is only given after some seconds.
+     *
+     * @Given the permission for the QuickClip microphone takes :seconds seconds
+     * @param int $seconds Seconds until the person allows the microphone.
+     */
+    public function the_permission_takes(int $seconds): void {
+        $this->execute_script("const media = navigator.mediaDevices.getUserMedia;
+            navigator.mediaDevices.getUserMedia = async() => {
+                await new Promise((resolve) => setTimeout(resolve, {$seconds}000));
+                window.quickclipStream = await media();
+                return window.quickclipStream;
+            };");
+    }
+
+    /**
+     * Waits for the permission and checks that the microphone is not in use.
+     *
+     * @Then the QuickClip microphone should be off
+     */
+    public function the_microphone_should_be_off(): void {
+        $this->spin(
+            fn($context) => $context->evaluate_script(
+                "!!window.quickclipStream && window.quickclipStream.getTracks().every((track) => track.readyState === 'ended')"
+            ),
+            [],
+            10,
+            new ExpectationException('The microphone is still in use, or was never asked for.', $this->getSession())
+        );
+    }
+
+    /**
+     * Lets the browser fail once to start a recording although the microphone is there.
+     *
+     * @Given the browser cannot start the next QuickClip recording
+     */
+    public function the_next_recording_fails(): void {
+        $this->execute_script("const start = MediaRecorder.prototype.start;
+            MediaRecorder.prototype.start = function() {
+                MediaRecorder.prototype.start = start;
+                throw new DOMException('Not started', 'NotSupportedError');
+            };");
+    }
+
+    /**
+     * Lets every further request of the page fail.
+     *
+     * @Given the connection is lost beside the QuickClip drawer
+     */
+    public function the_connection_is_lost(): void {
+        $this->execute_script("window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+            XMLHttpRequest.prototype.send = function() {
+                setTimeout(() => this.dispatchEvent(new ProgressEvent('error')));
+            };");
+    }
+
+    /**
+     * Ends the session of a person while a page is open in the browser.
+     *
+     * @Given the session of :username ends beside the QuickClip drawer
+     * @param string $username User name.
+     */
+    public function the_session_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
+
+    /**
      * Checks the text of the QuickClip note editor.
      *
      * @Then the QuickClip note should contain :text

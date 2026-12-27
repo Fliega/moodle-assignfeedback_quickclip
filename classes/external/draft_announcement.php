@@ -72,7 +72,7 @@ class draft_announcement extends base {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'subject' => new external_value(PARAM_TEXT, 'Subject of the announcement'),
+            'subject' => new external_value(PARAM_RAW, 'Subject of the announcement'),
             'message' => new external_value(PARAM_RAW, 'Announcement text, HTML'),
             'messageformat' => new external_value(PARAM_INT, 'Text format of the message'),
             'source' => new external_value(PARAM_ALPHA, 'ai when written by the site AI provider, template otherwise'),

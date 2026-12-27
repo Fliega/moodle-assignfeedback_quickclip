@@ -134,6 +134,26 @@ final class snippets_test extends \externallib_advanced_testcase {
     }
 
     /**
+     * A "<" in a title is text and stops neither the drawer nor saving.
+     *
+     * @return void
+     */
+    public function test_less_than_sign_in_texts(): void {
+        $created = $this->call(save_snippet::class, [
+            $this->cm->id, 0, 'user', 'p<0.05 is <b>not</b> n<30', 'Check x<y.', FORMAT_PLAIN, 'improve',
+        ]);
+        $this->assertSame('p<0.05 is not n<30', $created['title']);
+        $list = $this->call(get_snippets::class, [$this->cm->id, 0]);
+        $this->assertSame(['p<0.05 is not n<30'], array_column($list['snippets'], 'title'));
+
+        // No tag is left when another one inside of it is removed.
+        $created = $this->call(save_snippet::class, [
+            $this->cm->id, 0, 'user', 'A <<b>img src=x>', 'Text', FORMAT_PLAIN, 'improve',
+        ]);
+        $this->assertSame('A', $created['title']);
+    }
+
+    /**
      * With separate groups a grader only gets the details of students in the own groups.
      *
      * @return void

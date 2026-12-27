@@ -25,27 +25,18 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Modal from 'core/modal';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 import {getString} from 'core/str';
+import {request} from 'assignfeedback_quickclip/local/request';
 
 /** @var {String} Component name. */
 const COMPONENT = 'assignfeedback_quickclip';
 
 /** @var {Number} Most snippets one file may hold, as on the server. */
 const MAX_SNIPPETS = 500;
-
-/**
- * Calls a web service.
- *
- * @param {String} methodname Function name.
- * @param {Object} args Arguments.
- * @returns {Promise<Object>}
- */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
 
 /**
  * Readable message of a failed call.
@@ -200,7 +191,7 @@ export default class LibraryTransfer {
         this.setMessage('import-preview', await getString('importreading', COMPONENT));
         try {
             const content = await file.text();
-            const result = await call('assignfeedback_quickclip_import_library', {
+            const result = await request('assignfeedback_quickclip_import_library', {
                 cmid: this.cmid,
                 scope: this.scope,
                 content,
@@ -256,7 +247,7 @@ export default class LibraryTransfer {
         const pending = new Pending('assignfeedback_quickclip/library_transfer:export');
         button.disabled = true;
         try {
-            const result = await call('assignfeedback_quickclip_export_library', {cmid: this.cmid, scope: this.scope});
+            const result = await request('assignfeedback_quickclip_export_library', {cmid: this.cmid, scope: this.scope});
             download(result.filename, result.content);
             addToast(await getString('exportdone', COMPONENT, result));
         } catch (error) {
@@ -278,7 +269,7 @@ export default class LibraryTransfer {
         const pending = new Pending('assignfeedback_quickclip/library_transfer:import');
         button.disabled = true;
         try {
-            const result = await call('assignfeedback_quickclip_import_library', {
+            const result = await request('assignfeedback_quickclip_import_library', {
                 cmid: this.cmid,
                 scope: this.scope,
                 content: this.content,

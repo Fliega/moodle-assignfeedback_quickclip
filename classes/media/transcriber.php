@@ -138,7 +138,7 @@ class transcriber {
             throw new moodle_exception('errortranscriptionrequest', 'assignfeedback_quickclip', '', null, 'HTTP ' . $status);
         }
 
-        $text = trim(clean_param($data['text'], PARAM_TEXT));
+        $text = trim(fix_utf8($data['text']));
         return core_text::substr($text, 0, self::MAX_TRANSCRIPT);
     }
 

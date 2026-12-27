@@ -173,21 +173,52 @@ final class feedback_test extends \advanced_testcase {
     }
 
     /**
-     * Deleting the assignment removes its feedback, usage and assignment snippets.
+     * A course reset removes feedback and usage. The snippets go with the assignment.
      *
      * @return void
      */
     public function test_delete_instance(): void {
-        global $DB;
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
 
         $grade = $this->assign->get_user_grade((int)$this->student->id, true);
         $this->plugin->save($grade, $this->form_data([['id' => (int)$this->snippet->id]]));
-        $this->assertTrue($this->plugin->delete_instance());
+        $courseid = (int)$this->assign->get_course()->id;
+        $context = $this->assign->get_context();
+        $this->setAdminUser();
+        reset_course_userdata((object)['id' => $courseid, 'courseid' => $courseid, 'reset_assign_submissions' => 1]);
 
         $this->assertSame(0, $DB->count_records('assignfeedback_quickclip_grade'));
         $this->assertSame(0, $DB->count_records('assignfeedback_quickclip_usage'));
+        $this->assertCount(1, bank\snippet_manager::get_context_snippets((int)$context->id));
+
+        // The function course_delete_module() is deprecated since Moodle 5.2.
+        $actions = \core_courseformat\formatactions::cm($courseid);
+        method_exists($actions, 'delete')
+            ? $actions->delete((int)$context->instanceid)
+            : course_delete_module($context->instanceid);
         $this->assertFalse($DB->record_exists('assignfeedback_quickclip_bank', ['id' => $this->snippet->id]));
-        $this->assertSame([], bank\snippet_manager::get_context_snippets((int)$this->assign->get_context()->id));
+        $this->assertSame([], bank\snippet_manager::get_context_snippets((int)$context->id));
+    }
+
+    /**
+     * Deleting a course removes the snippets of the course and of its assignments, but not personal ones.
+     *
+     * @return void
+     */
+    public function test_delete_course(): void {
+        global $DB;
+
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator()->get_plugin_generator('assignfeedback_quickclip');
+        $generator->create_snippet(['contextid' => $this->assign->get_course_context()->id, 'scope' => 'course']);
+        $personal = $generator->create_snippet([
+            'contextid' => \context_user::instance($this->teacher->id)->id,
+            'scope' => 'user',
+            'userid' => $this->teacher->id,
+        ]);
+        delete_course($this->assign->get_course(), false);
+        $this->assertSame([(int)$personal->id], array_map('intval', $DB->get_fieldset('assignfeedback_quickclip_bank', 'id')));
     }
 
     /**

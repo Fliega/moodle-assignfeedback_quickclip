@@ -76,11 +76,26 @@ Privacy API.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 0.7.3 (beta) |
+| Release | 0.7.4 (beta) |
 | Dependencies | None |
 
 Automated tests run on Moodle 4.5, 5.0, 5.2 and 5.3 and on the development branch. Recording needs a current version of
 Firefox, Chrome, Edge or Safari and a site served over HTTPS.
+
+## Quality
+
+| What | How much, version 0.7.4 |
+| --- | --- |
+| Unit tests | 108 tests with 520 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
+| Browser tests | 29 scenarios with 534 steps in Chrome on Moodle 5.3 |
+| Data | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
+| Roles | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
+| Recording | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |
+| Outages | cut connection and ended session during an upload, answers after 6 seconds, a transcription service that refuses, hangs or answers with an error |
+
+Not tested: Safari, phones, a real transcription service and screen readers. The figures do not replace a trial on your own site. The
+[test plan](https://github.com/Fliega/moodle-assignfeedback_quickclip/blob/main/docs/TEST_PLAN.md) describes the cases, the test data and the
+measured figures.
 
 ## Installation
 

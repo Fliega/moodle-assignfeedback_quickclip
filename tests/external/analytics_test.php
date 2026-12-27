@@ -211,21 +211,7 @@ final class analytics_test extends \externallib_advanced_testcase {
     public function test_draft_announcement_needs_ai_capability(): void {
         global $DB;
 
-        if (
-            !class_exists(\core_ai\manager::class)
-                || (new \ReflectionMethod(\core_ai\manager::class, 'is_action_available'))->isStatic()
-        ) {
-            $this->markTestSkipped('The AI manager of this Moodle version cannot be replaced in tests.');
-        }
-        $response = new \core_ai\aiactions\responses\response_generate_text(true);
-        $response->set_response_data(['generatedcontent' => 'Please cite your sources.']);
-        $manager = $this->createMock(\core_ai\manager::class);
-        $manager->method('is_action_available')->willReturn(true);
-        if (method_exists(\core_ai\manager::class, 'is_action_enabled_in_context')) {
-            $manager->method('is_action_enabled_in_context')->willReturn(true);
-        }
-        $manager->expects($this->once())->method('process_action')->willReturn($response);
-        \core\di::set(\core_ai\manager::class, $manager);
+        $this->set_ai_answer('Please cite your sources.');
         $context = context_module::instance($this->cm->id);
         \core_ai\manager::user_policy_accepted((int)$this->teacher->id, (int)$context->id);
 
@@ -237,6 +223,37 @@ final class analytics_test extends \externallib_advanced_testcase {
         assign_capability('aiplacement/editor:generate_text', CAP_PROHIBIT, $roleid, $context->id);
         $result = draft_announcement::execute($this->cm->id, true);
         $this->assertSame('template', $result['source']);
+    }
+
+    /**
+     * Lets the AI subsystem answer one request with a fixed text.
+     *
+     * @param string $text Answer.
+     * @return void
+     */
+    protected function set_ai_answer(string $text): void {
+        if ((new \ReflectionMethod(\core_ai\manager::class, 'is_action_available'))->isStatic()) {
+            // The manager of Moodle 4.5 cannot be replaced: a real provider gets its answer from a prepared reply.
+            \core\plugininfo\aiprovider::enable_plugin('openai', 1);
+            set_config('apikey', 'test', 'aiprovider_openai');
+            ['mock' => $mock] = $this->get_mocked_http_client();
+            $mock->append(new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'id' => 'test',
+                'system_fingerprint' => 'test',
+                'choices' => [['message' => ['content' => $text], 'finish_reason' => 'stop']],
+                'usage' => ['prompt_tokens' => 1, 'completion_tokens' => 1],
+            ])));
+            return;
+        }
+        $response = new \core_ai\aiactions\responses\response_generate_text(true);
+        $response->set_response_data(['generatedcontent' => $text]);
+        $manager = $this->createMock(\core_ai\manager::class);
+        $manager->method('is_action_available')->willReturn(true);
+        if (method_exists(\core_ai\manager::class, 'is_action_enabled_in_context')) {
+            $manager->method('is_action_enabled_in_context')->willReturn(true);
+        }
+        $manager->expects($this->once())->method('process_action')->willReturn($response);
+        \core\di::set(\core_ai\manager::class, $manager);
     }
 
     /**
