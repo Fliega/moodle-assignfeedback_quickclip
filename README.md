@@ -23,8 +23,6 @@ Students see everything together in one feedback card on the assignment page. Th
 most often. The plugin follows the marking workflow of the assignment and supports backup, restore, duplication and the
 Privacy API.
 
-> **Status:** This is a beta release. Test it on a staging site before using it in production.
-
 ## Features
 
 ### Snippets
@@ -76,7 +74,7 @@ Privacy API.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 0.7.4 (beta) |
+| Release | 1.0.0 |
 | Dependencies | None |
 
 Automated tests run on Moodle 4.5, 5.0, 5.2 and 5.3 and on the development branch. Recording needs a current version of
@@ -84,15 +82,16 @@ Firefox, Chrome, Edge or Safari and a site served over HTTPS.
 
 ## Quality
 
-| What | How much, version 0.7.4 |
+| What | How much, version 1.0.0 |
 | --- | --- |
 | Unit tests | 108 tests with 520 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
-| Browser tests | 29 scenarios with 534 steps in Chrome on Moodle 5.3 |
+| Browser tests | 29 scenarios with 534 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
 | Data | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
 | Roles | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
 | Recording | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |
 | Outages | cut connection and ended session during an upload, answers after 6 seconds, a transcription service that refuses, hangs or answers with an error |
 
+The code is the same as in version 0.7.4, from which the figures of the trials come.
 Not tested: Safari, phones, a real transcription service and screen readers. The figures do not replace a trial on your own site. The
 [test plan](https://github.com/Fliega/moodle-assignfeedback_quickclip/blob/main/docs/TEST_PLAN.md) describes the cases, the test data and the
 measured figures.
