@@ -44,6 +44,7 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And the QuickClip note should contain "Lukas, your function never stops for an empty list. Add a base case first."
     And I set the field "Grade out of 100" to "72"
     And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
     And I log out
     And I am on the "Recursion lab" Activity page logged in as student1
     And I should see "1 feedback note"
@@ -95,6 +96,7 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And I click on "Insert snippet Base case missing" "button"
     And the QuickClip note should contain "Lukas, your function never stops for an empty list."
     When I press the alt s key
+    And I should see "Amelia Hart" in the "[data-region='user-info']" "css_element"
     And I log out
     And I am on the "Recursion lab" Activity page logged in as student1
     And I expand the QuickClip feedback
