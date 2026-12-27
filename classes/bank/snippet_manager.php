@@ -498,6 +498,21 @@ class snippet_manager {
     }
 
     /**
+     * Removes tags from a title. A "<" that starts no tag, such as in "p<0.05", stays.
+     *
+     * @param string $title Title as entered.
+     * @return string Clean title.
+     */
+    protected static function clean_title(string $title): string {
+        // The replacement sign belongs to the private use area of Unicode.
+        $sign = "\u{E000}";
+        $title = preg_replace('~<(?![a-z/!?])~i', $sign, str_replace($sign, '', fix_utf8($title)));
+        $title = str_replace($sign, '<', clean_param($title, PARAM_TEXT));
+        // Removing one tag can leave another one, as in "<<b>i>".
+        return trim(preg_match('~<[a-z/!?]~i', $title) ? clean_param($title, PARAM_TEXT) : $title);
+    }
+
+    /**
      * Validates and normalises the editable fields of a snippet.
      *
      * @param stdClass $data Submitted fields.
@@ -509,7 +524,7 @@ class snippet_manager {
         $merged = (object)array_merge((array)($current ?? []), (array)$data);
         $record = new stdClass();
 
-        $record->title = trim(clean_param((string)($merged->title ?? ''), PARAM_TEXT));
+        $record->title = self::clean_title((string)($merged->title ?? ''));
         if ($record->title === '' || core_text::strlen($record->title) > self::MAX_TITLE) {
             throw new invalid_parameter_exception(get_string('errortitle', 'assignfeedback_quickclip'));
         }
@@ -836,6 +851,28 @@ class snippet_manager {
             $DB->delete_records_select(self::TABLE, "id $insql", $params);
         }
         self::purge_cache((int)$context->id);
+    }
+
+    /**
+     * Removes the snippets of assignments and courses that no longer exist.
+     *
+     * @return void
+     */
+    public static function delete_orphaned_snippets(): void {
+        global $DB;
+
+        $sql = "SELECT b.id, b.contextid
+                  FROM {" . self::TABLE . "} b
+             LEFT JOIN {context} ctx ON ctx.id = b.contextid
+                 WHERE ctx.id IS NULL AND b.scope IN (:assign, :course)";
+        $orphans = $DB->get_records_sql_menu($sql, ['assign' => self::SCOPE_ASSIGN, 'course' => self::SCOPE_COURSE]);
+        foreach (array_chunk(array_keys($orphans), 1000) as $ids) {
+            $DB->delete_records_list(self::USAGE_TABLE, 'snippetid', $ids);
+            $DB->delete_records_list(self::TABLE, 'id', $ids);
+        }
+        foreach (array_unique($orphans) as $contextid) {
+            self::purge_cache((int)$contextid);
+        }
     }
 
     /**

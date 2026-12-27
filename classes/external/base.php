@@ -70,7 +70,7 @@ abstract class base extends external_api {
         return new external_single_structure([
             'id' => new external_value(PARAM_INT, 'Snippet id'),
             'scope' => new external_value(PARAM_ALPHA, 'Library: user, assign, course or category'),
-            'title' => new external_value(PARAM_TEXT, 'Title'),
+            'title' => new external_value(PARAM_RAW, 'Title'),
             'body' => new external_value(PARAM_RAW, 'Snippet text with placeholders, for editing'),
             'bodyformat' => new external_value(PARAM_INT, 'Text format of the body'),
             'text' => new external_value(PARAM_RAW, 'Text with placeholders resolved for the student, in bodyformat'),
@@ -83,7 +83,7 @@ abstract class base extends external_api {
                 null,
                 NULL_ALLOWED
             ),
-            'criterionname' => new external_value(PARAM_TEXT, 'Name of the linked criterion'),
+            'criterionname' => new external_value(PARAM_RAW, 'Name of the linked criterion'),
             'pointdelta' => new external_value(PARAM_FLOAT, 'Suggested point adjustment', VALUE_REQUIRED, null, NULL_ALLOWED),
             'hotkey' => new external_value(PARAM_INT, 'Pinned keyboard slot 1 to 9', VALUE_REQUIRED, null, NULL_ALLOWED),
             'sortorder' => new external_value(PARAM_INT, 'Position within its library'),

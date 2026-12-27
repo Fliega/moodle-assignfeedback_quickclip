@@ -172,7 +172,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
 
         return [
             self::PREFIX . '_editor' => $editor,
-            self::PREFIX . '_transcript' => new external_value(PARAM_TEXT, 'Voice note transcript', VALUE_OPTIONAL),
+            self::PREFIX . '_transcript' => new external_value(PARAM_RAW, 'Voice note transcript, plain text', VALUE_OPTIONAL),
             self::PREFIX . '_payload' => new external_value(
                 PARAM_RAW,
                 'JSON with the inserted snippets [{id, category, delta}] and the recorded voice note length in seconds',
@@ -349,7 +349,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
                 get_string(empty($feedback->transcriptdraft) ? 'transcript' : 'transcriptdraft', self::COMPONENT),
                 ['rows' => 3, 'class' => 'qclip-transcript']
             );
-            $mform->setType(self::PREFIX . '_transcript', PARAM_TEXT);
+            $mform->setType(self::PREFIX . '_transcript', PARAM_RAW);
         }
 
         if ($this->is_clips_enabled()) {
@@ -894,9 +894,10 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
     }
 
     /**
-     * Removes all QuickClip data of the assignment when it is deleted.
+     * Removes the feedback of the assignment.
      *
-     * Personal, course and category snippets are kept because they belong to other contexts.
+     * Moodle calls this for a deleted assignment and also when a course reset deletes all submissions. The snippets of the
+     * teachers must outlive a reset, so the observer removes them once the activity is gone.
      *
      * @return bool
      */
@@ -908,7 +909,6 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
 
         $DB->delete_records('assignfeedback_quickclip_usage', ['assignment' => $assignmentid]);
         $DB->delete_records('assignfeedback_quickclip_grade', ['assignment' => $assignmentid]);
-        snippet_manager::delete_context_snippets($context);
 
         $fs = get_file_storage();
         $fs->delete_area_files($context->id, self::COMPONENT, self::FILEAREA_AUDIO);

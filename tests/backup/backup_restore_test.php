@@ -253,7 +253,11 @@ final class backup_restore_test extends \advanced_testcase {
      * @return void
      */
     public function test_duplicate(): void {
-        $newcm = duplicate_module($this->course, get_fast_modinfo($this->course)->get_cm($this->cm->id));
+        // The function duplicate_module() is deprecated since Moodle 5.2.
+        $actions = \core_courseformat\formatactions::cm($this->course);
+        $newcm = method_exists($actions, 'duplicate')
+            ? $actions->duplicate((int)$this->cm->id)
+            : duplicate_module($this->course, get_fast_modinfo($this->course)->get_cm($this->cm->id));
         $newcontext = context_module::instance($newcm->id);
 
         bank_mirror::ensure_current($newcontext);

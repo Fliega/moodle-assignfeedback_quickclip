@@ -90,6 +90,51 @@ class behat_assignfeedback_quickclip extends behat_base {
     }
 
     /**
+     * Gives the browser a microphone with a steady tone, or one that the user has blocked.
+     *
+     * @Given /^the browser has a (?P<state_string>working|blocked) microphone for QuickClip$/
+     * @param string $state Either working or blocked.
+     */
+    public function the_browser_has_a_microphone(string $state): void {
+        $answer = $state === 'blocked' ? "throw new DOMException('Permission denied', 'NotAllowedError');" : "
+            const context = new AudioContext();
+            const tone = context.createOscillator();
+            const target = context.createMediaStreamDestination();
+            tone.connect(target);
+            tone.start();
+            return target.stream;";
+        $this->execute_script("Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: {
+            getUserMedia: async() => {" . $answer . "}
+        }});");
+    }
+
+    /**
+     * Lets one upload of the drawer fail, as with a lost connection.
+     *
+     * @Given the connection is lost during the next QuickClip upload
+     */
+    public function the_next_upload_fails(): void {
+        $this->execute_script("const original = window.fetch;
+            window.fetch = (url, ...rest) => {
+                if (!String(url).includes('action=upload')) {
+                    return original(url, ...rest);
+                }
+                window.fetch = original;
+                return Promise.reject(new TypeError('Failed to fetch'));
+            };");
+    }
+
+    /**
+     * Ends the session of a person while a page is open in the browser.
+     *
+     * @Given the session of :username ends beside the QuickClip drawer
+     * @param string $username User name.
+     */
+    public function the_session_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
+
+    /**
      * Checks the text of the QuickClip note editor.
      *
      * @Then the QuickClip note should contain :text

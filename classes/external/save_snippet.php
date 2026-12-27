@@ -45,7 +45,7 @@ class save_snippet extends base {
                 VALUE_DEFAULT,
                 snippet_manager::SCOPE_USER
             ),
-            'title' => new external_value(PARAM_TEXT, 'Title'),
+            'title' => new external_value(PARAM_RAW, 'Title'),
             'body' => new external_value(PARAM_RAW, 'Snippet text, may contain placeholders such as {{firstname}}'),
             'bodyformat' => new external_value(PARAM_INT, 'Text format', VALUE_DEFAULT, FORMAT_HTML),
             'category' => new external_value(PARAM_ALPHA, 'strength, improve, critical or resource', VALUE_DEFAULT, 'improve'),

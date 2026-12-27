@@ -214,6 +214,7 @@ $string['quickclip:viewanalytics'] = 'View QuickClip class insights';
 $string['recordagain'] = 'Record again';
 $string['recordingstarted'] = 'Recording started.';
 $string['recordingstopped'] = 'Recording stopped at {$a}. Listen to it, then save or record again.';
+$string['recordingunsaved'] = 'There is a recording that is not saved yet. Stop it if it is still running. "Save voice note" keeps it, "Record again" removes it. Then save the grade.';
 $string['recordnomicrophone'] = 'No microphone is available, or access to it was blocked. Allow microphone access for this site and try again.';
 $string['recordshortcut'] = 'Start or stop recording (Alt+R)';
 $string['recordstart'] = 'Record';

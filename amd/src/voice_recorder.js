@@ -89,13 +89,16 @@ export default class VoiceRecorder {
      * @param {HTMLElement} root Recorder region.
      * @param {Object} options
      * @param {Number} options.maxDuration Longest recording in seconds.
-     * @param {Function} options.onSave Called with (Blob, seconds, filename) when the grader keeps a recording.
+     * @param {Function} options.onSave Called with (Blob, seconds, filename) when the grader keeps a recording. Its
+     *     promise is true when the note was saved.
+     * @param {Function} options.onResult Called when a recording waits in the preview.
      * @param {Function} options.announce Called with a message for screen readers.
      */
-    constructor(root, {maxDuration, onSave, announce}) {
+    constructor(root, {maxDuration, onSave, onResult, announce}) {
         this.root = root;
         this.maxDuration = maxDuration;
         this.onSave = onSave;
+        this.onResult = onResult;
         this.announce = announce;
         this.recorder = null;
         this.stream = null;
@@ -104,6 +107,8 @@ export default class VoiceRecorder {
         this.frame = null;
         this.audioContext = null;
         this.cancelled = false;
+        this.starting = false;
+        this.seconds = null;
 
         this.button = root.querySelector('[data-action="record"]');
         this.label = root.querySelector('[data-region="record-label"]');
@@ -134,6 +139,15 @@ export default class VoiceRecorder {
      */
     isRecording() {
         return !!this.recorder && this.recorder.state === 'recording';
+    }
+
+    /**
+     * Whether a recording is running or waits in the preview.
+     *
+     * @returns {Boolean}
+     */
+    hasUnsaved() {
+        return this.isRecording() || !!this.result;
     }
 
     /**
@@ -175,6 +189,10 @@ export default class VoiceRecorder {
             this.showError(await getString('recordunsupported', 'assignfeedback_quickclip'));
             return;
         }
+        if (this.starting) {
+            return;
+        }
+        this.starting = true;
         const pending = new Pending('assignfeedback_quickclip/voice_recorder:start');
         this.discard();
         try {
@@ -183,6 +201,7 @@ export default class VoiceRecorder {
             });
         } catch (e) {
             this.showError(await getString('recordnomicrophone', 'assignfeedback_quickclip'));
+            this.starting = false;
             pending.resolve();
             return;
         }
@@ -195,6 +214,8 @@ export default class VoiceRecorder {
         this.recorder.addEventListener('dataavailable', (e) => e.data.size && this.chunks.push(e.data));
         this.recorder.addEventListener('stop', () => this.finish());
         this.recorder.start(250);
+        this.starting = false;
+        this.seconds = null;
         this.startedAt = performance.now();
         this.startVisualiser();
         await this.setRecordingState(true);
@@ -224,6 +245,8 @@ export default class VoiceRecorder {
      * Called when the recorder has delivered all data.
      */
     async finish() {
+        // Without a length the browser ended the recording, for example because the microphone was unplugged.
+        this.seconds = this.seconds ?? (performance.now() - this.startedAt) / 1000;
         this.stream.getTracks().forEach((track) => track.stop());
         this.stopVisualiser();
         await this.setRecordingState(false);
@@ -234,6 +257,7 @@ export default class VoiceRecorder {
         const type = this.recorder.mimeType || this.chunks[0].type || 'audio/webm';
         this.setResult(new Blob(this.chunks, {type: type.split(';')[0]}), Math.min(this.seconds, this.maxDuration),
             this.extension);
+        this.onResult();
         this.announce(await getString('recordingstopped', 'assignfeedback_quickclip', formatDuration(this.seconds)));
     }
 
@@ -264,8 +288,17 @@ export default class VoiceRecorder {
         }
         const {blob, seconds, extension} = this.result;
         const stamp = new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, '');
-        await this.onSave(blob, Math.round(seconds), 'voice-note-' + stamp + '.' + extension);
-        this.discard();
+        const button = this.preview.querySelector('[data-action="keep-recording"]');
+        if (button.disabled) {
+            return;
+        }
+        button.disabled = true;
+        const saved = await this.onSave(blob, Math.round(seconds), 'voice-note-' + stamp + '.' + extension);
+        button.disabled = false;
+        // A recording that could not be uploaded stays, so that it can be sent again.
+        if (saved) {
+            this.discard();
+        }
     }
 
     /**

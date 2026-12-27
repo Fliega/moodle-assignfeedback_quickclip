@@ -67,5 +67,11 @@ function xmldb_assignfeedback_quickclip_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122301, 'assignfeedback', 'quickclip');
     }
 
+    if ($oldversion < 2026122601) {
+        // The snippets of deleted courses were kept.
+        \assignfeedback_quickclip\bank\snippet_manager::delete_orphaned_snippets();
+        upgrade_plugin_savepoint(true, 2026122601, 'assignfeedback', 'quickclip');
+    }
+
     return true;
 }

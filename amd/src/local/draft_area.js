@@ -30,19 +30,31 @@
  *
  * @param {String} path Path below wwwroot.
  * @param {FormData} body Request body.
+ * @param {Number} timeout Longest wait for a reply, in milliseconds.
  * @returns {Promise<Object>}
  */
-const post = async(path, body) => {
+const post = async(path, body, timeout = 60000) => {
     body.append('sesskey', M.cfg.sesskey);
-    const response = await fetch(M.cfg.wwwroot + path, {method: 'POST', body, credentials: 'same-origin'});
-    if (!response.ok) {
-        throw new Error(response.statusText);
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeout);
+    try {
+        const response = await fetch(M.cfg.wwwroot + path, {
+            method: 'POST',
+            body,
+            credentials: 'same-origin',
+            signal: abort.signal,
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        const data = await response.json();
+        if (data && data.error) {
+            throw new Error(data.error);
+        }
+        return data;
+    } finally {
+        clearTimeout(timer);
     }
-    const data = await response.json();
-    if (data && data.error) {
-        throw new Error(data.error);
-    }
-    return data;
 };
 
 export default class DraftArea {
@@ -95,7 +107,7 @@ export default class DraftArea {
         body.append('savepath', '/');
         body.append('env', 'filemanager');
         this.types.forEach((type) => body.append('accepted_types[]', type));
-        return post('/repository/repository_ajax.php?action=upload', body);
+        return post('/repository/repository_ajax.php?action=upload', body, 600000);
     }
 
     /**

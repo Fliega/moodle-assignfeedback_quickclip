@@ -101,7 +101,7 @@
 .qclip-chip.active {
     background-color: var(--bs-primary, #0f6cbf);
     border-color: var(--bs-primary, #0f6cbf);
-    color: var(--bs-white, #fff);
+    color: #fff;
 }
 
 /* Snippet cards */
@@ -269,7 +269,7 @@
 .qclip-record.qclip-recording {
     background-color: var(--bs-danger, #ca3120);
     border-color: var(--bs-danger, #ca3120);
-    color: var(--bs-white, #fff);
+    color: #fff;
 }
 
 .qclip-record.qclip-recording .fa {

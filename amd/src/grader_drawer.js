@@ -25,7 +25,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Ajax from 'core/ajax';
 import Modal from 'core/modal';
 import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
@@ -39,6 +38,7 @@ import LibraryTransfer from 'assignfeedback_quickclip/local/library_transfer';
 const htmlToText = (html) => FeedbackEditor.htmlToText(html);
 import MediaPanel from 'assignfeedback_quickclip/local/media_panel';
 import Reorder from 'assignfeedback_quickclip/local/reorder';
+import {request} from 'assignfeedback_quickclip/local/request';
 
 /** @var {String} Component name. */
 const COMPONENT = 'assignfeedback_quickclip';
@@ -57,15 +57,6 @@ const FORMAT_MOODLE = 0;
 
 /** @var {Drawer|null} Drawer of the student currently shown. */
 let current = null;
-
-/**
- * Calls a web service.
- *
- * @param {String} methodname Function name.
- * @param {Object} args Arguments.
- * @returns {Promise<Object>}
- */
-const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
 
 /**
  * Whether an element takes text input.
@@ -159,6 +150,8 @@ class Drawer {
         try {
             await this.loadStrings();
             this.bindEvents();
+            this.guard = (e) => this.guardRecording(e);
+            ['click', 'submit'].forEach((type) => document.addEventListener(type, this.guard, true));
             this.reorder.init();
             this.restoreCollapsed();
             this.media.init();
@@ -175,11 +168,13 @@ class Drawer {
      */
     async loadStrings() {
         const keys = [
+            'recordingunsaved',
             'categorystrength', 'categoryimprove', 'categorycritical', 'categoryresource',
             'scopeuser', 'scopeassign', 'scopecourse', 'scopecategory',
             'nosnippets', 'nosnippetsmatch', 'savetoquickclip', 'movesnippettitle', 'movetotop',
         ];
         const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
+        this.strings.unsavedchanges = await getString('unsavedchanges', 'mod_assign');
         keys.forEach((key, index) => {
             this.strings[key] = values[index];
         });
@@ -335,7 +330,7 @@ class Drawer {
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:load');
         this.list.setAttribute('aria-busy', 'true');
         try {
-            const result = await call('assignfeedback_quickclip_get_snippets', {cmid: this.cmid, userid: this.userid});
+            const result = await request('assignfeedback_quickclip_get_snippets', {cmid: this.cmid, userid: this.userid});
             this.scopes = result.scopes;
             this.snippets = result.snippets.map((snippet) => ({
                 ...snippet,
@@ -720,7 +715,7 @@ class Drawer {
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:save');
         const optional = (name, parse) => (value(name) === '' ? null : parse(value(name)));
         try {
-            await call('assignfeedback_quickclip_save_snippet', {
+            await request('assignfeedback_quickclip_save_snippet', {
                 cmid: this.cmid,
                 id: snippet ? snippet.id : 0,
                 scope: snippet ? snippet.scope : value('scope'),
@@ -761,7 +756,7 @@ class Drawer {
         }
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:delete');
         try {
-            await call('assignfeedback_quickclip_delete_snippet', {cmid: this.cmid, id: snippet.id});
+            await request('assignfeedback_quickclip_delete_snippet', {cmid: this.cmid, id: snippet.id});
             await this.loadSnippets();
             this.announce(await getString('snippetdeleted', COMPONENT, snippet.title));
         } catch (e) {
@@ -879,7 +874,7 @@ class Drawer {
         this.snippets = this.snippets.map((item) => (library.includes(item) ? queue.shift() : item));
         this.applyFilters();
         try {
-            await call('assignfeedback_quickclip_reorder_snippets', {
+            await request('assignfeedback_quickclip_reorder_snippets', {
                 cmid: this.cmid,
                 scope: snippet.scope,
                 ids: order.map((item) => item.id),
@@ -930,7 +925,7 @@ class Drawer {
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:pulse');
         const region = this.root.querySelector('[data-region="pulse"]');
         try {
-            const result = await call('assignfeedback_quickclip_get_analytics', {cmid: this.cmid});
+            const result = await request('assignfeedback_quickclip_get_analytics', {cmid: this.cmid});
             const decimal = (number) => (Math.round(number * 10) / 10).toLocaleString(document.documentElement.lang || undefined);
             const context = {
                 enabled: result.enabled,
@@ -959,7 +954,7 @@ class Drawer {
     async draftAnnouncement() {
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:announcement');
         try {
-            const draft = await call('assignfeedback_quickclip_draft_announcement', {cmid: this.cmid, useai: true});
+            const draft = await request('assignfeedback_quickclip_draft_announcement', {cmid: this.cmid, useai: true}, 300000);
             const modal = await Modal.create({
                 title: await getString('draftannouncement', COMPONENT),
                 body: Templates.render(`${COMPONENT}/announcement`, {...draft, ai: draft.source === 'ai'}),
@@ -1093,6 +1088,35 @@ class Drawer {
     }
 
     /**
+     * Stops the grade from being saved while a recording is not saved yet: Moodle then replaces the form.
+     *
+     * @param {Event} e Click on a save button, or submit event of the form.
+     */
+    guardRecording(e) {
+        if (!this.root.isConnected || !this.media.hasUnsavedRecording()) {
+            return;
+        }
+        // Moodle offers "Save and continue" before it shows another learner.
+        const question = e.type === 'click' && e.target.closest?.('.modal [data-action="save"]')?.closest('.modal');
+        const continuing = question
+            && question.querySelector('[data-region="title"]')?.textContent.trim() === this.strings.unsavedchanges;
+        const saving = e.type === 'submit' ? e.target === this.form
+            : e.target.closest?.('[name="savechanges"], [name="saveandshownext"]');
+        if (!saving && !continuing) {
+            return;
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (continuing) {
+            question.querySelector('[data-action="cancel"]')?.click();
+        }
+        this.setCollapsed(false);
+        this.showTab('media');
+        this.media.showUnsavedRecording(this.strings.recordingunsaved);
+        this.root.querySelector('[data-region="recorder"]').scrollIntoView({block: 'nearest'});
+    }
+
+    /**
      * Presses "Save and show next" of the grading page.
      *
      * @returns {Boolean} Whether the button exists.
@@ -1127,6 +1151,7 @@ class Drawer {
      */
     destroy() {
         this.media.destroy();
+        ['click', 'submit'].forEach((type) => document.removeEventListener(type, this.guard, true));
         this.selectionButton?.remove();
     }
 }
