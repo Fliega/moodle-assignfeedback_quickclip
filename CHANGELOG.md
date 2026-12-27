@@ -2,6 +2,12 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 1.0.0
+
+Released on 2026-12-27. First stable version. The code is the same as in 0.7.4.
+
+* All browser tests also run in Firefox now.
+
 ## 0.7.4
 
 * A grade saved without the QuickClip fields no longer deletes the note and the snippets of a student. This happened with other grading tools, for example GradeFlow, and with the web services `mod_assign_save_grade` and `mod_assign_save_grades`. A field that is not sent, or cannot be read, now keeps its stored value. Empty fields of the grading form still clear it.
