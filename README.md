@@ -85,7 +85,7 @@ Firefox, Chrome, Edge or Safari and a site served over HTTPS.
 | What | How much, version 1.0.0 |
 | --- | --- |
 | Unit tests | 108 tests with 520 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
-| Browser tests | 29 scenarios with 534 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
+| Browser tests | 29 scenarios with 540 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
 | Data | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
 | Roles | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
 | Recording | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |

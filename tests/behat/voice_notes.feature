@@ -43,6 +43,7 @@ Feature: Graders record voice notes in the QuickClip drawer
     And "[data-region='voice-files'] audio" "css_element" should exist
     And I set the field "Transcript" to "The mean is wrong, p<0.05 and n<30."
     And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
     And I am on the "Recursion lab" Activity page logged in as student1
     And I expand the QuickClip feedback
     And "audio.qclip-audio" "css_element" should exist

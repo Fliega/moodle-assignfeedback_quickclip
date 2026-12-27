@@ -39,6 +39,7 @@ Feature: Students see QuickClip feedback as one card
     And I set the field "Transcript" to "Good structure overall. Fix the base case and the slicing, then resubmit."
     And I set the field "Grade out of 100" to "64"
     And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
     And I am on the "Recursion lab" "assign activity" page
     And I navigate to "Submissions" in current page administration
     And I should see "3 feedback notes" in the "Lukas Brenner" "table_row"
@@ -71,6 +72,7 @@ Feature: Students see QuickClip feedback as one card
     And I set the field "Grade out of 100" to "90"
     And I set the field "Marking workflow state" to "In review"
     And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
     And I log out
     And I am on the "Sorting quiz" Activity page logged in as student1
     And I should not see "1 feedback note"
@@ -80,6 +82,7 @@ Feature: Students see QuickClip feedback as one card
     And I go to "Lukas Brenner" "Sorting quiz" activity advanced grading page
     And I set the field "Marking workflow state" to "Released"
     And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
     And I log out
     When I am on the "Sorting quiz" Activity page logged in as student1
     Then I should see "1 feedback note" in the "QuickClip Snippets & Voice" "table_row"
