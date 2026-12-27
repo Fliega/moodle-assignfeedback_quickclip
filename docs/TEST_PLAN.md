@@ -56,6 +56,10 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-08 Press the shortcut for *Save and show next* after typing in the editor. The text is stored. (automatic)
 - [ ] TP-09 Open "Blind essay". No name appears in the drawer, in snippets or in file names.
 - [ ] TP-10 Look at the grading page in dark mode. Text on coloured buttons is readable.
+- [ ] TP-11 On Moodle 4.5, open the drawer, *Class pulse*, *Export or import snippets* and *Add snippet* at 390 and 1366 pixels. Badges have colours, icon
+  buttons show no extra text, fields have a frame and gaps look like on Moodle 5.3.
+- [ ] TP-12 Limit the connection to "Slow 4G" in the developer tools, open the grading page and go to the next learner without a change.
+  Moodle does not ask about unsaved changes. Type a grade and go on: now it asks.
 
 ## Marking, as teacher
 
@@ -68,6 +72,11 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-26 Export the course library, import it in the other assignment with *Merge*, then with *Replace*. The preview names
   what will be added, changed and deleted. (automatic)
 - [ ] TP-27 With marking workflow, the learner sees note and recording only after the release. (automatic)
+- [ ] TP-28 Save a note with a snippet, a recording and a clip and the grade 71. Then save another grade for the same learner without
+  opening QuickClip: in GradeFlow, in the table of all submissions with quick grading, with the offline grading worksheet, and with
+  `mod_assign_save_grade` without `plugindata`. Note, snippet, recording and clip are still there each time. (automatic, except GradeFlow)
+- [ ] TP-29 Empty the note in the grading page and save. The note is gone, recording and clip stay until they are deleted too.
+  (automatic)
 
 ## Groups and hidden names
 

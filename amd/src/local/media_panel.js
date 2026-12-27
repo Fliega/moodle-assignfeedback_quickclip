@@ -27,12 +27,16 @@ import {getString} from 'core/str';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {prefetchTemplates} from 'core/prefetch';
+import ChangeChecker from 'mod_assign/grading_form_change_checker';
 import DraftArea from 'assignfeedback_quickclip/local/draft_area';
 import ScreenCapture from 'assignfeedback_quickclip/screen_capture';
 import VoiceRecorder from 'assignfeedback_quickclip/voice_recorder';
 
 /** @var {String} Prefix of the QuickClip form fields. */
 const PREFIX = 'assignfeedbackquickclip';
+
+/** @var {String} Selector that Moodle uses for the grading form. */
+const GRADING_FORM = '[data-region="grade-panel"] .gradeform';
 
 /** @var {String[]} Accepted voice note extensions. */
 const AUDIO_TYPES = ['.webm', '.ogg', '.mp3', '.m4a', '.wav'];
@@ -104,8 +108,13 @@ export default class MediaPanel {
      * Moves the form fields into the tab and starts the recorder and capture tools.
      */
     init() {
+        // Moodle compares the form as text, so moved fields would count as a change when another learner is shown.
+        const isUnchanged = !ChangeChecker.checkFormForChanges(GRADING_FORM);
         this.initVoice();
         this.initClips();
+        if (isUnchanged) {
+            ChangeChecker.saveFormState(GRADING_FORM);
+        }
     }
 
     /**

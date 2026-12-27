@@ -475,7 +475,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
      */
     public function is_feedback_modified(stdClass $grade, stdClass $data) {
         $feedback = $this->get_feedback((int)$grade->id);
-        $values = $this->extract_values($data);
+        $values = $this->extract_values($data, $feedback);
 
         if (trim((string)($feedback->renderedhtml ?? '')) !== trim($values->renderedhtml)) {
             return true;
@@ -496,7 +496,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             self::FILEAREA_CLIPS => self::PREFIX . '_clips_filemanager',
         ];
         foreach ($areas as $filearea => $field) {
-            if (isset($data->$field) && $this->draft_differs((int)$data->$field, $filearea, (int)$grade->id)) {
+            if (!empty($data->$field) && $this->draft_differs((int)$data->$field, $filearea, (int)$grade->id)) {
                 return true;
             }
         }
@@ -541,11 +541,17 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
 
         $gradeid = (int)$grade->id;
         $context = $this->assignment->get_context();
-        $values = $this->extract_values($data);
+        $feedback = $this->get_feedback($gradeid);
+        $values = $this->extract_values($data, $feedback);
 
-        if (isset($data->{self::PREFIX . '_audio_filemanager'}) && $this->is_voice_enabled()) {
+        if (!empty($data->{self::PREFIX . '_audio_filemanager'}) && $this->is_voice_enabled()) {
+            $draftid = (int)$data->{self::PREFIX . '_audio_filemanager'};
+            if ($values->audioduration === null && $this->draft_differs($draftid, self::FILEAREA_AUDIO, $gradeid)) {
+                // The stored length belongs to the recording that is replaced here.
+                $values->audioduration = 0;
+            }
             file_save_draft_area_files(
-                (int)$data->{self::PREFIX . '_audio_filemanager'},
+                $draftid,
                 $context->id,
                 self::COMPONENT,
                 self::FILEAREA_AUDIO,
@@ -553,7 +559,7 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
                 $this->get_audio_options()
             );
         }
-        if (isset($data->{self::PREFIX . '_clips_filemanager'}) && $this->is_clips_enabled()) {
+        if (!empty($data->{self::PREFIX . '_clips_filemanager'}) && $this->is_clips_enabled()) {
             file_save_draft_area_files(
                 (int)$data->{self::PREFIX . '_clips_filemanager'},
                 $context->id,
@@ -564,10 +570,14 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             );
         }
 
-        $audio = audio_processor::process_area($context, $gradeid, $values->audioduration, $this->get_max_duration());
+        $audio = audio_processor::process_area(
+            $context,
+            $gradeid,
+            $values->audioduration ?? (int)($feedback->audioduration ?? 0),
+            $this->get_max_duration()
+        );
         $this->notify_rejected_audio($audio->rejected);
 
-        $feedback = $this->get_feedback($gradeid);
         $available = snippet_manager::get_available_snippets($context, (int)$USER->id);
         $snippets = snippet_manager::freeze_references(
             $values->snippets,
@@ -648,16 +658,25 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
     }
 
     /**
-     * Reads and validates the QuickClip values of a grading form submission.
+     * Reads and validates the QuickClip values of a grading form submission or a web service call.
+     *
+     * Only the grading form sends all fields. Web services, the app and other grading tools often send some or none of
+     * them, so the stored value counts for a field that was not sent or cannot be read.
      *
      * @param stdClass $data Grading form data.
-     * @return stdClass renderedhtml, renderedformat, transcript (null when the field is absent), snippets, audioduration.
+     * @param stdClass|null $feedback Stored QuickClip feedback.
+     * @return stdClass renderedhtml, renderedformat, snippets, and transcript and audioduration, which are null when not sent.
      */
-    protected function extract_values(stdClass $data): stdClass {
-        $editor = $data->{self::PREFIX . '_editor'} ?? [];
+    protected function extract_values(stdClass $data, ?stdClass $feedback): stdClass {
+        $editor = $data->{self::PREFIX . '_editor'} ?? null;
+        if (!is_array($editor) || !isset($editor['text'])) {
+            $editor = ['text' => $feedback->renderedhtml ?? '', 'format' => $feedback->renderedformat ?? FORMAT_HTML];
+        }
+
         $raw = (string)($data->{self::PREFIX . '_payload'} ?? '');
         $payload = strlen($raw) <= self::MAX_PAYLOAD ? json_decode($raw, true, 4) : null;
-        $payload = is_array($payload) ? $payload : [];
+        $snippets = is_array($payload) ? ($payload['snippets'] ?? null) : null;
+        $duration = is_array($payload) ? ($payload['audioduration'] ?? null) : null;
 
         $transcript = null;
         if (isset($data->{self::PREFIX . '_transcript'})) {
@@ -665,11 +684,13 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         }
 
         return (object)[
-            'renderedhtml' => (string)($editor['text'] ?? ''),
+            'renderedhtml' => (string)$editor['text'],
             'renderedformat' => (int)($editor['format'] ?? FORMAT_HTML),
             'transcript' => $transcript,
-            'snippets' => $this->clean_snippets($payload['snippets'] ?? []),
-            'audioduration' => max(0, (int)($payload['audioduration'] ?? 0)),
+            'snippets' => is_array($snippets)
+                ? $this->clean_snippets($snippets)
+                : $this->decode_snippets($feedback->snippetsjson ?? null),
+            'audioduration' => is_numeric($duration) ? max(0, (int)$duration) : null,
         ];
     }
 
