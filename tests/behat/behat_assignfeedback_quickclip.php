@@ -125,6 +125,74 @@ class behat_assignfeedback_quickclip extends behat_base {
     }
 
     /**
+     * Starts a recording and goes to the next student while the browser still asks for the permission.
+     *
+     * One step, because the browser tests wait after each step until the page has nothing left to do.
+     *
+     * @When I start a QuickClip recording and go to the next student before the microphone is allowed
+     */
+    public function i_record_and_go_on(): void {
+        $this->execute_script("document.querySelector('[data-region=\"recorder\"] [data-action=\"record\"]').click();
+            document.querySelector('[data-action=\"next-user\"]').click();");
+    }
+
+    /**
+     * Gives the browser a microphone whose permission is only given after some seconds.
+     *
+     * @Given the permission for the QuickClip microphone takes :seconds seconds
+     * @param int $seconds Seconds until the person allows the microphone.
+     */
+    public function the_permission_takes(int $seconds): void {
+        $this->execute_script("const media = navigator.mediaDevices.getUserMedia;
+            navigator.mediaDevices.getUserMedia = async() => {
+                await new Promise((resolve) => setTimeout(resolve, {$seconds}000));
+                window.quickclipStream = await media();
+                return window.quickclipStream;
+            };");
+    }
+
+    /**
+     * Waits for the permission and checks that the microphone is not in use.
+     *
+     * @Then the QuickClip microphone should be off
+     */
+    public function the_microphone_should_be_off(): void {
+        $this->spin(
+            fn($context) => $context->evaluate_script(
+                "!!window.quickclipStream && window.quickclipStream.getTracks().every((track) => track.readyState === 'ended')"
+            ),
+            [],
+            10,
+            new ExpectationException('The microphone is still in use, or was never asked for.', $this->getSession())
+        );
+    }
+
+    /**
+     * Lets the browser fail once to start a recording although the microphone is there.
+     *
+     * @Given the browser cannot start the next QuickClip recording
+     */
+    public function the_next_recording_fails(): void {
+        $this->execute_script("const start = MediaRecorder.prototype.start;
+            MediaRecorder.prototype.start = function() {
+                MediaRecorder.prototype.start = start;
+                throw new DOMException('Not started', 'NotSupportedError');
+            };");
+    }
+
+    /**
+     * Lets every further request of the page fail.
+     *
+     * @Given the connection is lost beside the QuickClip drawer
+     */
+    public function the_connection_is_lost(): void {
+        $this->execute_script("window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
+            XMLHttpRequest.prototype.send = function() {
+                setTimeout(() => this.dispatchEvent(new ProgressEvent('error')));
+            };");
+    }
+
+    /**
      * Ends the session of a person while a page is open in the browser.
      *
      * @Given the session of :username ends beside the QuickClip drawer

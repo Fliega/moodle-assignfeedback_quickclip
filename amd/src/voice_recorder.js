@@ -23,7 +23,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {getString} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import Pending from 'core/pending';
 
 /** @var {Array} Recording formats in order of preference, with the file extension each produces. */
@@ -36,6 +36,10 @@ const FORMATS = [
 
 /** @var {Number} Amplitude below which audio counts as silence when trimming. */
 const SILENCE = 0.02;
+
+/** @var {Array} Texts that are needed while a recording runs. */
+const TEXTS = ['recordstart', 'recordstop', 'recordingstarted', 'recordingstopped', 'recordnomicrophone', 'recordunsupported',
+    'trimmed', 'trimfailed'];
 
 /** @var {Number} Sample rate of trimmed recordings. */
 const TRIM_RATE = 16000;
@@ -108,7 +112,10 @@ export default class VoiceRecorder {
         this.audioContext = null;
         this.cancelled = false;
         this.starting = false;
+        this.destroyed = false;
         this.seconds = null;
+        // Loaded with the drawer: without a connection they could not be fetched when a recording ends.
+        getStrings(TEXTS.map((key) => ({key, component: 'assignfeedback_quickclip'}))).catch(() => null);
 
         this.button = root.querySelector('[data-action="record"]');
         this.label = root.querySelector('[data-region="record-label"]');
@@ -195,17 +202,35 @@ export default class VoiceRecorder {
         this.starting = true;
         const pending = new Pending('assignfeedback_quickclip/voice_recorder:start');
         this.discard();
+        let stream = null;
         try {
-            this.stream = await navigator.mediaDevices.getUserMedia({
+            stream = await navigator.mediaDevices.getUserMedia({
                 audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true},
             });
+            if (this.destroyed) {
+                // The grader went on to another student while the browser asked for the permission.
+                stream.getTracks().forEach((track) => track.stop());
+                return;
+            }
+            this.stream = stream;
+            this.startRecorder();
+            await this.setRecordingState(true);
+            this.announce(await getString('recordingstarted', 'assignfeedback_quickclip'));
         } catch (e) {
-            this.showError(await getString('recordnomicrophone', 'assignfeedback_quickclip'));
+            if (!this.isRecording()) {
+                stream?.getTracks().forEach((track) => track.stop());
+                this.showError(await getString(stream ? 'recordunsupported' : 'recordnomicrophone', 'assignfeedback_quickclip'));
+            }
+        } finally {
             this.starting = false;
             pending.resolve();
-            return;
         }
+    }
 
+    /**
+     * Records the sound of the microphone.
+     */
+    startRecorder() {
         const format = FORMATS.find(([type]) => MediaRecorder.isTypeSupported(type)) || ['', 'webm'];
         this.extension = format[1];
         this.recorder = new MediaRecorder(this.stream, format[0] ? {mimeType: format[0], audioBitsPerSecond: 48000} : {});
@@ -218,9 +243,6 @@ export default class VoiceRecorder {
         this.seconds = null;
         this.startedAt = performance.now();
         this.startVisualiser();
-        await this.setRecordingState(true);
-        this.announce(await getString('recordingstarted', 'assignfeedback_quickclip'));
-        pending.resolve();
     }
 
     /**
@@ -249,15 +271,17 @@ export default class VoiceRecorder {
         this.seconds = this.seconds ?? (performance.now() - this.startedAt) / 1000;
         this.stream.getTracks().forEach((track) => track.stop());
         this.stopVisualiser();
-        await this.setRecordingState(false);
         if (this.cancelled || !this.chunks.length) {
             this.discard();
+            await this.setRecordingState(false);
             return;
         }
+        // The recording comes first: the texts below may need the server.
         const type = this.recorder.mimeType || this.chunks[0].type || 'audio/webm';
         this.setResult(new Blob(this.chunks, {type: type.split(';')[0]}), Math.min(this.seconds, this.maxDuration),
             this.extension);
         this.onResult();
+        await this.setRecordingState(false);
         this.announce(await getString('recordingstopped', 'assignfeedback_quickclip', formatDuration(this.seconds)));
     }
 
@@ -477,6 +501,7 @@ export default class VoiceRecorder {
      * Stops everything, for example when the grader moves to another student.
      */
     destroy() {
+        this.destroyed = true;
         this.cancel();
         if (this.stream) {
             this.stream.getTracks().forEach((track) => track.stop());

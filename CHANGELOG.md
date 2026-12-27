@@ -8,6 +8,9 @@ All notable changes to `assignfeedback_quickclip` are listed here. Versions foll
 * The snippets of a deleted course are removed from the database.
 * A recording stays in the grading form when its upload fails, and can be sent again. Before, it was lost.
 * A recording that was not saved is no longer lost without a word. Saving the grade stops with a message, and Moodle asks before another learner is shown or the page is left.
+* A recording is kept when the connection is lost before it is stopped.
+* The record button works again after the browser could not start a recording, and no recording starts for a student whose page was left while the browser asked for the microphone.
+* Without a connection, the drawer says in a plain sentence that the server cannot be reached.
 * Saving a snippet after the session has ended no longer replaces the grading page by the login page. The text stays in the form with a message.
 * Snippets, titles and transcripts with a "<", such as "p<0.05", are kept. Before, the list of snippets stayed empty or the text was cut.
 * A reply of the speech-to-text service with broken characters no longer stops the transcript.

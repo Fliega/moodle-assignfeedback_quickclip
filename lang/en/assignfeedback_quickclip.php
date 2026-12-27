@@ -109,6 +109,7 @@ $string['errortitle'] = 'Enter a title of up to 255 characters.';
 $string['errortranscriptionoff'] = 'Voice note transcripts are not set up on this site.';
 $string['errortranscriptionrequest'] = 'The transcription service did not return a transcript.';
 $string['errortranscriptionsize'] = 'The voice note is larger than {$a} and cannot be transcribed.';
+$string['errorunreachable'] = 'The server cannot be reached at the moment. Your recordings and texts are still on this page. Try again in a moment.';
 $string['eventfeedbacksaved'] = 'QuickClip feedback saved';
 $string['eventlibraryexported'] = 'QuickClip snippet library exported';
 $string['eventlibraryimported'] = 'QuickClip snippet library imported';

@@ -26,9 +26,40 @@
  */
 
 import Config from 'core/config';
+import {getString} from 'core/str';
 
 /** @type {number} Longest wait for a reply, in milliseconds. */
 const TIMEOUT = 60000;
+
+/** @type {Promise<string>} Loaded with the page: without a connection it could not be fetched any more. */
+const unreachable = getString('errorunreachable', 'assignfeedback_quickclip');
+
+/**
+ * Sends a request and decodes the reply.
+ *
+ * A lost connection, no reply in time and the reply of a server in trouble all give the same sentence: the texts of the
+ * browser, such as "Failed to fetch", help nobody.
+ *
+ * @param {string} url Address.
+ * @param {object} options Options of fetch.
+ * @param {number} timeout Longest wait for a reply, in milliseconds.
+ * @returns {Promise<*>} Decoded reply.
+ */
+export const send = async(url, options, timeout = TIMEOUT) => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), timeout);
+    try {
+        const response = await fetch(url, {...options, method: 'POST', signal: abort.signal});
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        return await response.json();
+    } catch (error) {
+        throw new Error(await unreachable);
+    } finally {
+        clearTimeout(timer);
+    }
+};
 
 /**
  * Calls a web service.
@@ -39,25 +70,13 @@ const TIMEOUT = 60000;
  * @returns {Promise<object>} Result.
  */
 export const request = async(methodname, args, timeout = TIMEOUT) => {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), timeout);
-    try {
-        const response = await fetch(`${Config.wwwroot}/lib/ajax/service.php?sesskey=${Config.sesskey}&info=${methodname}`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify([{index: 0, methodname, args}]),
-            signal: abort.signal,
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-        const reply = await response.json();
-        const result = Array.isArray(reply) ? reply[0] : reply;
-        if (result.error) {
-            throw result.exception || new Error(result.error);
-        }
-        return result.data;
-    } finally {
-        clearTimeout(timer);
+    const reply = await send(`${Config.wwwroot}/lib/ajax/service.php?sesskey=${Config.sesskey}&info=${methodname}`, {
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify([{index: 0, methodname, args}]),
+    }, timeout);
+    const result = Array.isArray(reply) ? reply[0] : reply;
+    if (result.error) {
+        throw result.exception || new Error(result.error);
     }
+    return result.data;
 };

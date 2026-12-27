@@ -89,6 +89,10 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-50 Refuse the microphone. The drawer explains why it cannot record and offers the upload. (automatic)
 - [ ] TP-51 Switch the network off after recording and save. The recording stays, a message appears, and saving works after the
   network is back. (automatic)
+- [ ] TP-57 Switch the network off during a recording and click *Stop*. The recording is in the preview and can be saved after
+  the network is back. (automatic)
+- [ ] TP-58 Click *Record* and go to the next student while the browser asks for the microphone, then allow it. Nothing is
+  recorded, and the sign for the microphone goes out. (automatic)
 - [ ] TP-52 End the session in a second tab, then save a snippet. The text stays in the form, the page does not change to the
   login page. (automatic)
 - [ ] TP-53 Slow the network down to 8 seconds per request and click *Save voice note* twice. One file is stored.
@@ -96,7 +100,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
   another learner instead: Moodle asks about unsaved changes, and *Save and continue* shows the same message. (automatic)
 - [ ] TP-55 With transcripts on, stop the transcription service. The voice note is stored, the task tries again later.
   (automatic)
-- [ ] TP-56 Open the same submission in two tabs and save both. Moodle warns in the second one.
+- [ ] TP-56 Open the same submission in two tabs and save both. The second one wins, as for all feedback in the grading form of
+  Moodle, which gives no warning there.
 
 ## Copies and deletion
 

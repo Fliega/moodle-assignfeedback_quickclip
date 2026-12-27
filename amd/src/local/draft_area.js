@@ -25,6 +25,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {send} from './request';
+
 /**
  * Sends a request to one of the file endpoints and returns the decoded answer.
  *
@@ -35,26 +37,11 @@
  */
 const post = async(path, body, timeout = 60000) => {
     body.append('sesskey', M.cfg.sesskey);
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), timeout);
-    try {
-        const response = await fetch(M.cfg.wwwroot + path, {
-            method: 'POST',
-            body,
-            credentials: 'same-origin',
-            signal: abort.signal,
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const data = await response.json();
-        if (data && data.error) {
-            throw new Error(data.error);
-        }
-        return data;
-    } finally {
-        clearTimeout(timer);
+    const data = await send(M.cfg.wwwroot + path, {body, credentials: 'same-origin'}, timeout);
+    if (data && data.error) {
+        throw new Error(data.error);
     }
+    return data;
 };
 
 export default class DraftArea {

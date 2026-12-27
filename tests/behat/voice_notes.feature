@@ -36,7 +36,7 @@ Feature: Graders record voice notes in the QuickClip drawer
     And I click on "Stop" "button" in the "[data-region='recorder']" "css_element"
     And the connection is lost during the next QuickClip upload
     And I press "Save voice note"
-    Then I should see "Failed to fetch"
+    Then I should see "The server cannot be reached at the moment"
     And "Save voice note" "button" should be visible
     When I press "Save voice note"
     Then "Save voice note" "button" should not be visible
@@ -67,6 +67,34 @@ Feature: Graders record voice notes in the QuickClip drawer
     And I press "Save changes"
     Then I should see "The changes to the grade and feedback were saved"
     And I should not see "There is a recording that is not saved yet"
+
+  Scenario: A recording is kept when the connection is lost before it is stopped
+    Given the browser has a working microphone for QuickClip
+    When I click on "Record" "button" in the "[data-region='recorder']" "css_element"
+    And I wait "2" seconds
+    And the connection is lost beside the QuickClip drawer
+    And I click on "Stop" "button" in the "[data-region='recorder']" "css_element"
+    Then "Save voice note" "button" should be visible
+    And I should see "Record" in the "[data-region='record-label']" "css_element"
+    When I press "Save voice note"
+    Then I should see "The server cannot be reached at the moment"
+    And "Save voice note" "button" should be visible
+
+  Scenario: Recording works again after the browser could not start it
+    Given the browser has a working microphone for QuickClip
+    And the browser cannot start the next QuickClip recording
+    When I click on "Record" "button" in the "[data-region='recorder']" "css_element"
+    Then I should see "This browser cannot record audio"
+    When I click on "Record" "button" in the "[data-region='recorder']" "css_element"
+    And I wait "2" seconds
+    And I click on "Stop" "button" in the "[data-region='recorder']" "css_element"
+    Then "Save voice note" "button" should be visible
+
+  Scenario: No recording starts for a student whose page was left
+    Given the browser has a working microphone for QuickClip
+    And the permission for the QuickClip microphone takes "4" seconds
+    When I start a QuickClip recording and go to the next student before the microphone is allowed
+    Then the QuickClip microphone should be off
 
   Scenario: The drawer says why it cannot record when the microphone is blocked
     Given the browser has a blocked microphone for QuickClip
