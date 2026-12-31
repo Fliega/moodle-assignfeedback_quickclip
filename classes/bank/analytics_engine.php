@@ -157,7 +157,7 @@ class analytics_engine {
             $issues[] = (object)[
                 'snippetid' => (int)$row->id,
                 'title' => $private ? get_string('otherspersonal', 'assignfeedback_quickclip')
-                    : format_string($row->title, true, ['escape' => false]),
+                    : snippet_manager::format_title($row->title),
                 'category' => $row->category,
                 'pointdelta' => $row->pointdelta === null ? null : round((float)$row->pointdelta, 2),
                 'students' => $students,

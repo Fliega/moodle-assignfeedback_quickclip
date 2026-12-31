@@ -319,8 +319,8 @@ export default class VoiceRecorder {
         button.disabled = true;
         const saved = await this.onSave(blob, Math.round(seconds), 'voice-note-' + stamp + '.' + extension);
         button.disabled = false;
-        // A recording that could not be uploaded stays, so that it can be sent again.
-        if (saved) {
+        // A recording that could not be uploaded stays, so that it can be sent again. So does one made in the meantime.
+        if (saved && this.result?.blob === blob) {
             this.discard();
         }
     }
@@ -348,10 +348,15 @@ export default class VoiceRecorder {
             return;
         }
         const pending = new Pending('assignfeedback_quickclip/voice_recorder:trim');
+        const {blob} = this.result;
         try {
             const context = new AudioContext();
-            const decoded = await context.decodeAudioData(await this.result.blob.arrayBuffer());
+            const decoded = await context.decodeAudioData(await blob.arrayBuffer());
             context.close();
+            if (this.result?.blob !== blob) {
+                // The grader has thrown the recording away or made another one.
+                return;
+            }
             const samples = decoded.getChannelData(0);
             let first = samples.findIndex((value) => Math.abs(value) > SILENCE);
             let last = samples.length - 1;
@@ -374,8 +379,9 @@ export default class VoiceRecorder {
             this.announce(await getString('trimmed', 'assignfeedback_quickclip', formatDuration(out.length / TRIM_RATE)));
         } catch (e) {
             this.showError(await getString('trimfailed', 'assignfeedback_quickclip'));
+        } finally {
+            pending.resolve();
         }
-        pending.resolve();
     }
 
     /**

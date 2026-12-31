@@ -19,8 +19,10 @@ namespace assignfeedback_quickclip\task;
 use assignfeedback_quickclip\media\transcriber;
 use context_module;
 use core\http_client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 
 defined('MOODLE_INTERNAL') || die();
@@ -102,10 +104,10 @@ final class transcribe_voice_note_test extends \advanced_testcase {
     /**
      * Task with a mock transcription service.
      *
-     * @param Response $response Response of the service.
+     * @param Response|callable|\Throwable $response Response of the service, a function that makes one, or an error.
      * @return transcribe_voice_note
      */
-    protected function make_task(Response $response): transcribe_voice_note {
+    protected function make_task($response): transcribe_voice_note {
         $mock = new MockHandler([$response]);
         $client = new http_client(['mock' => $mock]);
         $client->getConfig('handler')->push(Middleware::history($this->history));
@@ -242,5 +244,121 @@ final class transcribe_voice_note_test extends \advanced_testcase {
 
         $this->assertSame('de', transcriber::clean_language('de_kids'));
         $this->assertSame('', transcriber::clean_language(''));
+    }
+
+    /**
+     * Answers of a service that cannot be used.
+     *
+     * @return array[]
+     */
+    public static function unusable_answer_provider(): array {
+        $request = new Request('POST', 'https://whisper.example.edu/v1/audio/transcriptions');
+        return [
+            'connection refused' => [new ConnectException('cURL error 7: Failed to connect', $request)],
+            'no answer in time' => [new ConnectException('cURL error 28: Operation timed out', $request)],
+            'login page of a proxy' => [new Response(200, ['Content-Type' => 'text/html'], '<html><title>Sign in</title></html>')],
+            'empty body' => [new Response(200, [], '')],
+            'error with status 200' => [new Response(200, [], '{"error":{"message":"model not found"}}')],
+            'text is a list' => [new Response(200, [], '{"text":["Good","work"]}')],
+            'text is null' => [new Response(200, [], '{"text":null}')],
+            'wrong key' => [new Response(401, [], '{"error":"invalid key"}')],
+            'too many requests' => [new Response(429, [], '{"text":"Slow down"}')],
+        ];
+    }
+
+    /**
+     * The task fails and is repeated later. No answer reaches the student, and the key is not written to the log.
+     *
+     * @dataProvider unusable_answer_provider
+     * @param Response|\Throwable $answer Answer of the service.
+     * @return void
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unusable_answer_provider')]
+    public function test_unusable_answers($answer): void {
+        global $DB;
+
+        $before = $DB->get_record('assignfeedback_quickclip_grade', ['grade' => $this->grade->id]);
+        try {
+            $this->make_task($answer)->execute();
+            $this->fail('The answer was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('errortranscriptionrequest', $e->errorcode);
+            $this->assertStringNotContainsString('secret', $e->getMessage() . $e->debuginfo);
+        }
+        $this->assertEquals($before, $DB->get_record('assignfeedback_quickclip_grade', ['grade' => $this->grade->id]));
+    }
+
+    /**
+     * Strange texts are cleaned, cut to the limit, and shown as text.
+     *
+     * @return void
+     */
+    public function test_strange_texts(): void {
+        global $DB;
+
+        $this->expectOutputRegex('/Transcript drafted.*No speech found/s');
+        $long = str_repeat("Pr\u{FC}fung ", 5000);
+        $this->make_task(new Response(200, [], json_encode(['text' => $long])))->execute();
+        $where = ['grade' => $this->grade->id];
+        $stored = $DB->get_field('assignfeedback_quickclip_grade', 'transcript', $where);
+        $this->assertSame(\assign_feedback_quickclip::MAX_TRANSCRIPT, \core_text::strlen($stored));
+        $this->assertStringStartsWith("Pr\u{FC}fung", $stored);
+
+        $DB->set_field('assignfeedback_quickclip_grade', 'transcript', '', $where);
+        $this->make_task(new Response(200, [], json_encode(['text' => " \n "])))->execute();
+        $this->assertSame('', (string)$DB->get_field('assignfeedback_quickclip_grade', 'transcript', $where));
+
+        $this->make_task(new Response(200, [], json_encode(['text' => 'With p<0.05 & <b>n</b> = 12'])))->execute();
+        $this->assertSame(
+            'With p<0.05 & <b>n</b> = 12',
+            $DB->get_field('assignfeedback_quickclip_grade', 'transcript', $where)
+        );
+    }
+
+    /**
+     * The text a grader types while the service is working wins.
+     *
+     * @return void
+     */
+    public function test_grader_types_meanwhile(): void {
+        global $DB;
+
+        $where = ['grade' => $this->grade->id];
+        $task = $this->make_task(static function () use ($DB, $where): Response {
+            $DB->set_field('assignfeedback_quickclip_grade', 'transcript', 'My own words.', $where);
+            return new Response(200, [], json_encode(['text' => 'Machine words.']));
+        });
+        $this->expectOutputRegex('/in the meantime/');
+        $task->execute();
+        $row = $DB->get_record('assignfeedback_quickclip_grade', $where);
+        $this->assertSame('My own words.', $row->transcript);
+        $this->assertEquals(0, $row->transcriptdraft);
+    }
+
+    /**
+     * The recording of an assignment that was deleted after the task was queued is not sent anywhere.
+     *
+     * @return void
+     */
+    public function test_deleted_assignment(): void {
+        $task = $this->make_task(new Response(200, [], json_encode(['text' => 'Too late.'])));
+        $this->setAdminUser();
+        delete_course($this->context->get_course_context()->instanceid, false);
+        $this->expectOutputRegex('/no longer exists/');
+        $task->execute();
+        $this->assertCount(0, $this->history);
+    }
+
+    /**
+     * Switched off by the administrator, the service gets no recording that is still in the queue.
+     *
+     * @return void
+     */
+    public function test_switched_off_meanwhile(): void {
+        $task = $this->make_task(new Response(200, [], json_encode(['text' => 'Too late.'])));
+        set_config('transcription', 'none', 'assignfeedback_quickclip');
+        $this->expectOutputRegex('/transcription is off/');
+        $task->execute();
+        $this->assertCount(0, $this->history);
     }
 }

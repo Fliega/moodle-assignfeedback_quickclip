@@ -26,6 +26,7 @@
  */
 
 import Config from 'core/config';
+import Notification from 'core/notification';
 import {getString} from 'core/str';
 
 /** @type {number} Longest wait for a reply, in milliseconds. */
@@ -33,6 +34,40 @@ const TIMEOUT = 60000;
 
 /** @type {Promise<string>} Loaded with the page: without a connection it could not be fetched any more. */
 const unreachable = getString('errorunreachable', 'assignfeedback_quickclip');
+const loggedout = getString('errorloggedout', 'assignfeedback_quickclip');
+
+// What Moodle answers when the login has ended, or when somebody has logged in again in another tab.
+const LOGIN_ENDED = ['servicerequireslogin', 'requireloginerror', 'invalidsesskey'];
+
+/**
+ * Turns the error of a server into one that says what to do when the login has ended.
+ *
+ * @param {Object} error Error with message and, if known, errorcode.
+ * @return {Promise<Error|Object>} The error to throw.
+ */
+export const explain = async(error) => (LOGIN_ENDED.includes(error.errorcode) ? new Error(await loggedout) : error);
+
+/**
+ * Turns a text into HTML, for places of Moodle that take HTML only.
+ *
+ * @param {string} text Plain text.
+ * @return {string}
+ */
+export const escapeText = (text) => {
+    const holder = document.createElement('div');
+    holder.textContent = text;
+    return holder.innerHTML;
+};
+
+/**
+ * Shows an error as a notification of the page. Unlike the dialogue for exceptions it carries no technical details.
+ *
+ * @param {Error|Object|null} error Error, or null when the server did not answer.
+ */
+export const showError = async(error) => {
+    const message = error ? error.message || error.error || String(error) : await unreachable;
+    Notification.addNotification({message: escapeText(message), type: 'error'});
+};
 
 /**
  * Sends a request and decodes the reply.
@@ -76,7 +111,7 @@ export const request = async(methodname, args, timeout = TIMEOUT) => {
     }, timeout);
     const result = Array.isArray(reply) ? reply[0] : reply;
     if (result.error) {
-        throw result.exception || new Error(result.error);
+        throw await explain(result.exception || new Error(result.error));
     }
     return result.data;
 };

@@ -110,5 +110,16 @@ Feature: Graders record voice notes in the QuickClip drawer
     And I set the field "Text" in the "Add snippet" "dialogue" to "A text that took ten minutes."
     And the session of "teacher1" ends beside the QuickClip drawer
     And I click on "Save snippet" "button" in the "Add snippet" "dialogue"
-    Then I should see "Web service is not available" in the "Add snippet" "dialogue"
+    Then I should see "Your login has ended, so nothing was saved" in the "Add snippet" "dialogue"
     And the field "Title" in the "Add snippet" "dialogue" matches value "Long thought"
+
+  Scenario: The login ends while a voice note is being recorded
+    Given the browser has a working microphone for QuickClip
+    When I click on "Record" "button" in the "[data-region='recorder']" "css_element"
+    And I wait "2" seconds
+    And the session of "teacher1" ends beside the QuickClip drawer
+    And I click on "Stop" "button" in the "[data-region='recorder']" "css_element"
+    And I press "Save voice note"
+    Then I should see "Your login has ended, so nothing was saved"
+    And "Save voice note" "button" should be visible
+    And I should not see "Voice note saved"

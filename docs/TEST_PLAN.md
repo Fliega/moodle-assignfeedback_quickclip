@@ -39,10 +39,11 @@ Delete the course and the people `qc_...` afterwards.
 | Unit tests | `vendor/bin/phpunit --testsuite assignfeedback_quickclip_testsuite` | no failures |
 | One test | `vendor/bin/phpunit --filter test_less_than_sign_in_texts` | no failures |
 | Browser tests | `php admin/tool/behat/cli/run.php --tags=@assignfeedback_quickclip` | all scenarios pass |
+| JavaScript tests | `node --test 'tests/js/*.test.mjs'` in the plugin, with Node 22.15 or newer | no failures |
 | Style | `moodle-plugin-ci phpcs --max-warnings 0 mod/assign/feedback/quickclip` | no output |
 | JavaScript and styles | `npx grunt amd stylelint` in the plugin | no changes in `amd/build` |
 
-Cases marked (automatic) are also covered by a unit or browser test.
+Cases marked (automatic) are also covered by a unit, browser or JavaScript test.
 
 ## Short round
 
@@ -60,6 +61,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
   buttons show no extra text, fields have a frame and gaps look like on Moodle 5.3.
 - [ ] TP-12 Limit the connection to "Slow 4G" in the developer tools, open the grading page and go to the next learner without a change.
   Moodle does not ask about unsaved changes. Type a grade and go on: now it asks.
+- [ ] TP-13 Double-click *Add snippet*, *Save snippet* and the insert button. One dialogue opens, one snippet is stored, the text
+  is in the note once and the grade changes once. (automatic)
 
 ## Marking, as teacher
 
@@ -77,6 +80,12 @@ Cases marked (automatic) are also covered by a unit or browser test.
   `mod_assign_save_grade` without `plugindata`. Note, snippet, recording and clip are still there each time. (automatic, except GradeFlow)
 - [ ] TP-29 Empty the note in the grading page and save. The note is gone, recording and clip stay until they are deleted too.
   (automatic)
+- [ ] TP-35 Save a recording of 40 seconds. Set *Longest voice note* to 30 seconds, change one word of the note and save. The
+  recording is still there. A new one of 40 seconds is refused. (automatic)
+- [ ] TP-36 With transcripts on, save a recording and run the task. Replace the recording without touching the transcript and save.
+  The learner does not see the old text, and a new draft appears after the next run. (automatic)
+- [ ] TP-37 Make a clip of a page that is more than 16,000 pixels high and attach it. A message says that it is too large.
+  Cropped to a part, it can be attached. (automatic)
 
 ## Groups and hidden names
 
@@ -85,6 +94,9 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-32 `qc_nogroup` gets no list of learners, and *Class pulse* counts nobody.
 - [ ] TP-33 `qc_s8` hears the own voice note. The same address is refused for `qc_s7`. (automatic)
 - [ ] TP-34 In "Blind essay", insert a snippet with `{{fullname}}`. The place stays empty. (automatic)
+- [ ] TP-38 As `qc_s8`, copy the address of the own voice note. Hide the mark of `qc_s8` in the gradebook. The feedback is gone from
+  the page of the assignment, and the address is refused. Show the mark again: both work. (automatic)
+- [ ] TP-39 Mark two learners one after the other. Neither sees a text, name or recording of the other. (automatic)
 
 ## Refused access
 
@@ -111,6 +123,14 @@ Cases marked (automatic) are also covered by a unit or browser test.
   (automatic)
 - [ ] TP-56 Open the same submission in two tabs and save both. The second one wins, as for all feedback in the grading form of
   Moodle, which gives no warning there.
+- [ ] TP-59 End the session in a second tab during a recording, stop and save the voice note. The message explains how to keep the
+  recording: with the menu of its player it can be saved as a file. (automatic)
+- [ ] TP-65 Slow the network down, click *Save voice note* and at once *Save changes*. A message asks to wait. After the voice note
+  has appeared, the grade can be saved, and the learner hears it. (automatic)
+- [ ] TP-66 Click *Save voice note* on a slow network, record another one before the first has arrived. The second stays in the
+  preview and can be saved. (automatic)
+- [ ] TP-67 Switch the network off and click *Delete*, *Edit*, *Move*, *Export or import snippets* and *Class pulse*. Each says that
+  the server cannot be reached. Inserting still works. (automatic)
 
 ## Copies and deletion
 
@@ -120,6 +140,8 @@ Cases marked (automatic) are also covered by a unit or browser test.
 - [ ] TP-62 Export the personal data of `qc_s5`. Note, transcript and voice note are in it.
 - [ ] TP-63 Delete the personal data of `qc_s5`. The voice note is gone from the file table too. (automatic)
 - [ ] TP-64 Reset the course with *Delete all submissions*. Feedback, files and counts are gone, snippets stay. (automatic)
+- [ ] TP-68 Give a new user a personal snippet, delete the user, run the task *Cleanup contexts* and delete any activity. The snippet is
+  gone from `assignfeedback_quickclip_bank`. (automatic)
 
 ## Real test
 

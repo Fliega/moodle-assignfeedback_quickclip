@@ -24,12 +24,12 @@
  */
 
 import {getString} from 'core/str';
-import Notification from 'core/notification';
 import Pending from 'core/pending';
 import {prefetchTemplates} from 'core/prefetch';
 import ChangeChecker from 'mod_assign/grading_form_change_checker';
 import DraftArea from 'assignfeedback_quickclip/local/draft_area';
 import ScreenCapture from 'assignfeedback_quickclip/screen_capture';
+import {showError} from 'assignfeedback_quickclip/local/request';
 import VoiceRecorder from 'assignfeedback_quickclip/voice_recorder';
 
 /** @var {String} Prefix of the QuickClip form fields. */
@@ -63,13 +63,6 @@ const audioLength = (blob) => new Promise((resolve) => {
     audio.src = url;
 });
 
-/**
- * Shows an error notification.
- *
- * @param {String} message Message.
- */
-const showError = (message) => Notification.addNotification({message, type: 'error'});
-
 export default class MediaPanel {
     /**
      * Constructor.
@@ -91,6 +84,8 @@ export default class MediaPanel {
         this.capture = null;
         this.audio = null;
         this.clips = null;
+        this.uploads = 0;
+        this.savingVoice = false;
         // A message about a lost connection must not need the connection to be shown.
         prefetchTemplates(['core/notification_error']);
 
@@ -166,7 +161,7 @@ export default class MediaPanel {
         });
         region.querySelector('[data-region="audio-upload"]').addEventListener('change', (e) => this.uploadVoice(e));
         region.querySelector('[data-region="voice-files"]').addEventListener('click', (e) => this.handleFileClick(e));
-        this.refreshVoice();
+        this.refreshVoice().catch(showError);
     }
 
     /**
@@ -192,7 +187,7 @@ export default class MediaPanel {
             announce: this.announce,
         });
         region.querySelector('[data-region="clip-files"]').addEventListener('click', (e) => this.handleFileClick(e));
-        this.refreshClips();
+        this.refreshClips().catch(showError);
     }
 
     /**
@@ -209,22 +204,30 @@ export default class MediaPanel {
     }
 
     /**
-     * Whether a recording would be lost when the form is sent now.
+     * What would be lost when the form is sent now.
      *
-     * @returns {Boolean}
+     * @returns {String} Key of the text that says so, empty when nothing would be lost.
      */
-    hasUnsavedRecording() {
-        return !!this.recorder && this.recorder.hasUnsaved();
+    getUnsaved() {
+        if (this.uploads > 0) {
+            return 'uploadunfinished';
+        }
+        return this.recorder?.hasUnsaved() ? 'recordingunsaved' : '';
     }
 
     /**
-     * Says that the recording has to be saved or discarded.
+     * Says what has to be done before the grade can be saved.
      *
      * @param {String} message Message.
      */
-    showUnsavedRecording(message) {
-        this.recorder.showError(message);
+    showUnsaved(message) {
+        if (this.recorder) {
+            this.recorder.showError(message);
+        } else {
+            showError(new Error(message));
+        }
         this.announce(message);
+        this.root.querySelector('[data-region="recorder"]')?.scrollIntoView({block: 'nearest'});
     }
 
     /**
@@ -236,7 +239,14 @@ export default class MediaPanel {
      * @returns {Promise<Boolean>} Whether the note was saved.
      */
     async saveVoice(blob, seconds, filename) {
+        if (this.savingVoice) {
+            // Two at the same time would both stay, and Moodle keeps one of them by chance.
+            showError(new Error(await getString('uploadunfinished', 'assignfeedback_quickclip')));
+            return false;
+        }
         const pending = new Pending('assignfeedback_quickclip/media_panel:voice');
+        this.savingVoice = true;
+        this.uploads++;
         try {
             // The new note is uploaded first: when that fails, the present one stays.
             const existing = await this.audio.list();
@@ -248,9 +258,11 @@ export default class MediaPanel {
             this.announce(await getString('voicesaved', 'assignfeedback_quickclip'));
             return true;
         } catch (e) {
-            showError(e.message);
+            showError(e);
             return false;
         } finally {
+            this.savingVoice = false;
+            this.uploads--;
             pending.resolve();
         }
     }
@@ -277,10 +289,11 @@ export default class MediaPanel {
      */
     async attachClip(blob, filename) {
         const pending = new Pending('assignfeedback_quickclip/media_panel:clip');
+        this.uploads++;
         try {
             const existing = await this.clips.list();
             if (this.maxclips > 0 && existing.length >= this.maxclips) {
-                showError(await getString('clipslimit', 'assignfeedback_quickclip', this.maxclips));
+                showError(new Error(await getString('clipslimit', 'assignfeedback_quickclip', this.maxclips)));
                 return false;
             }
             await this.clips.upload(blob, filename);
@@ -289,9 +302,10 @@ export default class MediaPanel {
             this.announce(await getString('clipattached', 'assignfeedback_quickclip'));
             return true;
         } catch (e) {
-            showError(e.message);
+            showError(e);
             return false;
         } finally {
+            this.uploads--;
             pending.resolve();
         }
     }
@@ -319,7 +333,7 @@ export default class MediaPanel {
             this.markChanged();
             this.announce(await getString('fileremoved', 'assignfeedback_quickclip', button.dataset.filename));
         } catch (error) {
-            showError(error.message);
+            showError(error);
         }
         pending.resolve();
     }

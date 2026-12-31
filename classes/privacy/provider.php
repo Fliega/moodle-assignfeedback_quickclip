@@ -201,7 +201,7 @@ class provider implements
         $context = context::instance_by_id((int)$snippet->contextid, IGNORE_MISSING) ?: \context_system::instance();
         return (object)[
             'scope' => $snippet->scope,
-            'title' => format_string($snippet->title, true, ['context' => $context]),
+            'title' => s(snippet_manager::format_title($snippet->title, $context)),
             'body' => format_text($snippet->body, (int)$snippet->bodyformat, ['context' => $context]),
             'category' => get_string('category' . $snippet->category, self::COMPONENT),
             'pointdelta' => $snippet->pointdelta,
@@ -236,7 +236,7 @@ class provider implements
         $usage = [];
         foreach ($rows as $row) {
             $usage[] = (object)[
-                'snippet' => format_string((string)$row->title),
+                'snippet' => s(snippet_manager::format_title((string)$row->title, $context)),
                 'timecreated' => transform::datetime($row->timecreated),
             ];
         }

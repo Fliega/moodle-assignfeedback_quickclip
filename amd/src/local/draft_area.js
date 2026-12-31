@@ -25,7 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {send} from './request';
+import {explain, send} from './request';
 
 /**
  * Sends a request to one of the file endpoints and returns the decoded answer.
@@ -39,7 +39,7 @@ const post = async(path, body, timeout = 60000) => {
     body.append('sesskey', M.cfg.sesskey);
     const data = await send(M.cfg.wwwroot + path, {body, credentials: 'same-origin'}, timeout);
     if (data && data.error) {
-        throw new Error(data.error);
+        throw await explain(Object.assign(new Error(data.error), {errorcode: data.errorcode}));
     }
     return data;
 };

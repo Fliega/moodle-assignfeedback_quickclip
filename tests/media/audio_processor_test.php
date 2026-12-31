@@ -174,4 +174,34 @@ final class audio_processor_test extends \advanced_testcase {
         $this->assertSame(90, $result->duration);
         $this->assertSame([], $result->rejected);
     }
+
+    /**
+     * Files that were cut off or prepared on purpose are measured without a warning and without using much memory.
+     *
+     * @return void
+     */
+    public function test_measure_damaged_files(): void {
+        // The transfer of a WAV file ended within the description of its format.
+        $wav = self::wav(1);
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+            return true;
+        });
+        foreach (range(12, 60) as $length) {
+            audio_processor::measure(substr($wav, 0, $length));
+        }
+        restore_error_handler();
+        $this->assertSame([], $warnings);
+
+        // A WebM file whose time scale claims to be 24 MB long.
+        $size = 24 * 1024 * 1024;
+        $scale = "\x2A\xD7\xB1" . pack('N', 0x10000000 | $size) . str_repeat("\x01", $size);
+        $info = "\x15\x49\xA9\x66" . pack('N', 0x10000000 | strlen($scale)) . $scale;
+        $webm = "\x1A\x45\xDF\xA3\x84" . "\x42\x82\x84" . 'webm' . "\x18\x53\x80\x67\x01\xFF\xFF\xFF\xFF\xFF\xFF\xFF" . $info;
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $this->assertNull(audio_processor::measure($webm));
+        $this->assertLessThan(8 * $size, memory_get_peak_usage() - $before);
+    }
 }

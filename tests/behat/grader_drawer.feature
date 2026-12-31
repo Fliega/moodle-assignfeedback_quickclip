@@ -273,3 +273,69 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     Then I should see "You can export this library, but only graders who manage it can import into it." in the "Export or import snippets" "dialogue"
     And "Download file" "button" in the "Export or import snippets" "dialogue" should be visible
     And "Import" "button" in the "Export or import snippets" "dialogue" should not be visible
+
+  Scenario: Impatient double clicks save a snippet once and insert it once
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    When I double click the "Add snippet" button of the QuickClip drawer
+    And I set the field "Title" in the "Add snippet" "dialogue" to "p<0.05 & effect size"
+    And I set the field "Text" in the "Add snippet" "dialogue" to "With p<0.05 you still need the effect size."
+    And I double click the "Save snippet" button of the QuickClip dialogue
+    Then I should see "p<0.05 & effect size" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I reload the page
+    And I set the field "Search snippets" to "effect size"
+    And the QuickClip library should show "1" snippet
+    And I double click the "Insert snippet p<0.05 & effect size" button of the QuickClip drawer
+    And I set the field "Grade out of 100" to "58"
+    And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
+    And I click on "Class pulse" "button" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I should see "p<0.05 & effect size" in the "[data-region='pulse']" "css_element"
+    And I log out
+    And I am on the "Recursion lab" Activity page logged in as student1
+    And I should see "1 feedback note"
+    And I expand the QuickClip feedback
+    And I should see "With p<0.05 you still need the effect size." in the "QuickClip Snippets & Voice" "table_row"
+
+  Scenario: Each student gets their own feedback
+    Given I am on the "Recursion lab" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Amelia Hart" "Recursion lab" activity advanced grading page
+    When I click on "Insert snippet Base case missing" "button"
+    And I set the field "Grade out of 100" to "81"
+    And I press "Save changes"
+    And I should see "The changes to the grade and feedback were saved"
+    And I go to "Lukas Brenner" "Recursion lab" activity advanced grading page
+    Then I should see "Lukas, your function never stops" in the "Base case missing" "assignfeedback_quickclip > snippet"
+    And I should not see "Inserted" in the "Base case missing" "assignfeedback_quickclip > snippet"
+    And the QuickClip note should not contain "Amelia"
+    And I log out
+    And I am on the "Recursion lab" Activity page logged in as student1
+    And I should not see "feedback note"
+    And I log out
+    And I am on the "Recursion lab" Activity page logged in as student2
+    And I should see "1 feedback note"
+    And I expand the QuickClip feedback
+    And I should see "Amelia, your function never stops for an empty list." in the "QuickClip Snippets & Voice" "table_row"
+
+  Scenario: The library stays usable when the connection is lost
+    Given the following config values are set as admin:
+      | allowdeltas | 1 | assignfeedback_quickclip |
+    And the following "activities" exist:
+      | activity | course | name         | assignfeedback_quickclip_enabled | assignfeedback_quickclip_deltas |
+      | assign   | CS101  | Sorting quiz | 1                                | 1                               |
+    And the following "assignfeedback_quickclip > snippets" exist:
+      | library    | owner    | assignment   | title         | category | body                                        | pointdelta |
+      | assignment | teacher1 | Sorting quiz | Unstable sort | critical | The sort does not keep equal keys in order. | -2.5       |
+    And I am on the "Sorting quiz" Activity page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Lukas Brenner" "Sorting quiz" activity advanced grading page
+    And I should see "Unstable sort" in the "QuickClip feedback" "assignfeedback_quickclip > drawer"
+    And I set the field "Grade out of 100" to "80"
+    When the connection is lost beside the QuickClip drawer
+    And I click on "Delete snippet Unstable sort" "button"
+    Then I should see "The server cannot be reached at the moment"
+    And I click on "Insert snippet Unstable sort" "button"
+    And the QuickClip note should contain "The sort does not keep equal keys in order."
+    And the field "Grade out of 100" matches value "77.5"

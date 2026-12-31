@@ -59,20 +59,21 @@ Plugins > Install plugins*. Then tick *QuickClip* under *Feedback types* in an a
 ## Quality
 
 <details>
-<summary>108 unit tests, and an assignment with 120 submissions and 200 comments. Not tried on Safari, phones or a real speech service.</summary>
+<summary>135 unit tests, and an assignment with 120 submissions and 200 comments. Not tried on Safari, phones or a real speech service.</summary>
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1; the rows marked * were measured with earlier versions) |
 |---|---|
-| Unit tests | 108 tests with 520 checks, on Moodle 5.3 with PostgreSQL and MariaDB, on Moodle 4.5 with PostgreSQL |
-| Browser tests | 29 scenarios with 540 steps in Chrome and in Firefox on Moodle 5.3, in Chrome on Moodle 4.5 |
-| Data | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
-| Roles | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
-| Recording | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |
-| Outages | cut connection and ended session during an upload, answers after 6 seconds, a transcription service that refuses, hangs or answers with an error |
+| Unit tests | 135 tests with 602 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 33 scenarios with 631 steps in Chrome on Moodle 4.5 and 5.3 |
+| JavaScript tests | 58 tests, also with a server that refuses, hangs or has ended the login |
+| Data * | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
+| Roles * | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
+| Recording * | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |
+| Outages * | cut connection and ended session during an upload, answers after 6 seconds, a transcription service that refuses, hangs or answers with an error |
 
-The figures of the trials come from version 0.7.4, whose code is the same. Not tested: Safari, phones, a real transcription service
+The figures of the trials come from version 0.7.4, before the corrections of 1.0.1. Not tested: this version in Firefox, Safari, phones, a real transcription service
 and screen readers. Try it on your own site first; the
 [test plan](https://github.com/Fliega/moodle-assignfeedback_quickclip/blob/main/docs/TEST_PLAN.md) has the cases.
 

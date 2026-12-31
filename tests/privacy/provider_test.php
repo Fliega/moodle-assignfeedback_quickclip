@@ -318,4 +318,27 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $this->assertFalse($DB->record_exists('assignfeedback_quickclip_bank', ['id' => $this->personal->id]));
         $this->assertTrue($DB->record_exists('assignfeedback_quickclip_bank', ['id' => $this->shared->id]));
     }
+
+    /**
+     * The export of a grader holds whole titles, also with a "<".
+     *
+     * @return void
+     */
+    public function test_export_titles_with_signs(): void {
+        global $DB;
+
+        $DB->set_field('assignfeedback_quickclip_bank', 'title', 'p<0.05 & more', []);
+        $userctx = context_user::instance($this->teacher->id);
+        foreach ([$userctx, $this->context] as $context) {
+            $this->export_context_data_for_user((int)$this->teacher->id, $context, 'assignfeedback_quickclip');
+        }
+        // The export is shown as a web page, so titles are HTML.
+        $base = get_string('pluginname', 'assignfeedback_quickclip');
+        $snippets = [$base, get_string('privacy:path:snippets', 'assignfeedback_quickclip')];
+        $usage = [$base, get_string('privacy:path:usage', 'assignfeedback_quickclip')];
+        $title = 'p&lt;0.05 &amp; more';
+        $this->assertSame($title, writer::with_context($userctx)->get_data($snippets)->snippets[0]->title);
+        $this->assertSame($title, writer::with_context($this->context)->get_data($snippets)->snippets[0]->title);
+        $this->assertSame($title, writer::with_context($this->context)->get_data($usage)->inserted[0]->snippet);
+    }
 }
