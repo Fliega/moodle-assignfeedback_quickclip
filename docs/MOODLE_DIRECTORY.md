@@ -10,7 +10,7 @@ Assignment feedback plugin for Moodle: a comment bank with keyboard shortcuts, v
 
 ## Description
 
-`Assignment feedback` `mod/assign/feedback/quickclip`
+`Assignment feedback [mod/assign/feedback/quickclip]`
 
 Marking forty submissions often means writing the same ten comments forty times. QuickClip adds a drawer to the grading page of Moodle assignments, with your saved comments, a voice recorder and marked screenshots.
 
