@@ -1,7 +1,7 @@
 # Grading with QuickClip
 
-How graders work with snippets, voice notes, screen clips and class insights, and what students see. Installation and
-settings are described in the [README](../README.md).
+How graders work with snippets, voice notes, screen clips and class insights, and what students see. Settings
+are described in the [reference](reference.md).
 
 ## Grading a submission
 
