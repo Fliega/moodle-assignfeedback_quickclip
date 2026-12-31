@@ -10,45 +10,22 @@ Assignment feedback plugin for Moodle: a comment bank with keyboard shortcuts, v
 
 ## Description
 
-"Please give a source for this claim." You have written this under thirty essays today, and there are ten more to go.
+`Assignment feedback` `mod/assign/feedback/quickclip`
 
-QuickClip keeps such comments for you. It adds a drawer to the page where you grade Moodle assignments. In it are your usual comments, a button to record your voice and a tool for marked screenshots. It is made for teachers and assistants who grade many submissions, alone or as a team.
+Marking forty submissions often means writing the same ten comments forty times. QuickClip adds a drawer to the grading page of Moodle assignments, with your saved comments, a voice recorder and marked screenshots.
 
-**Essay number 31**
+**Highlights**
 
-You pinned the comment about sources to key 1. You wrote it once, with a placeholder for the first name. Now you press 1, and the feedback reads "Mara, please give a source for this claim." If the cursor is already in the text editor, it is Alt and 1.
+- **Comment bank**: your own comments, and shared ones for the assignment, the course or the department
+- **One key per comment**: pin a comment to a number key; placeholders fill in the first name and the grade
+- **Voice notes**: press Alt+R, talk for up to 90 seconds, and the student hears it next to the grade
+- **Marked screenshots**: draw on a picture and send it with the feedback
+- **Points in a comment**: a comment can carry -2, for example, and change the grade with simple grading
+- **Class pulse**: the problems you noted most often, with a draft for an announcement
+- **Team marking**: assistants use the shared comments, and a library can be saved as a file for next year
+- **Transcripts, if you want them**: a speech service of your choice writes a draft, and a grader checks it first
 
-The argument in the middle is muddled, and that is easier to say than to write. Press Alt+R, talk for 38 seconds, press it again. Then Alt+S saves the grade and opens essay 32.
-
-Mara finds one card on the assignment page with your comment, the voice note and, if you typed one, its transcript. It is also shown in the Moodle app. If you use a marking workflow, the card stays closed until you release the feedback.
-
-**When four people mark the same assignment**
-
-Comments can belong to you alone, to the assignment, to the course or to the whole department. Assistants without editing rights can use the shared ones but not change them. A library can be saved as a file and loaded into next year's assignment.
-
-The tab Class pulse shows which problems came up most often. It can draft an announcement about them. You read it, change it and post it yourself, or you leave it.
-
-**Can a comment take off points?**
-
-Yes, if you switch this on for the assignment. A comment can carry -2, for example. It changes the grade only with simple grading. With a rubric or a marking guide the points are shown, but you still set the grade yourself.
-
-**Recording**
-
-Your site needs HTTPS, and the browser asks for permission to use the microphone. A note may last 90 seconds; the administrator can allow up to five minutes. If recording is not possible, upload a file instead.
-
-I tried QuickClip with 120 submissions and 200 comments, in Chrome and Firefox. I have not tried it in Safari, on phones, with a screen reader or with a real speech service.
-
-**Does a recording leave our server?**
-
-Not unless your administrator sets it up. There are two extras. Transcripts can be drafted by a speech service whose address you enter, and this can be one on your own server. It then receives the voice note, and students see the draft only after a grader has checked it. The announcement can be drafted by the AI provider of your site. It gets the name of the assignment and the titles of the most frequent comments, nothing about students. Both can stay off; without a provider, a fixed template writes the announcement.
-
-Feedback, recordings and screenshots are stored in Moodle with the submission, and the Privacy API exports and deletes them with it.
-
-**Where to tick the box**
-
-It works on its own, without any other plugin. After installing it, open the settings of an assignment and tick QuickClip under Feedback types. If you want it in every new assignment, there is a default under Site administration > Plugins > Activity modules > Assignment > Feedback plugins.
-
-One thing to remember when you move courses: your own comments and those of the course and department are not part of an assignment backup. Take them along as a file.
+*Limits: Recording needs HTTPS. A comment changes the grade only with simple grading. Not yet tried in Safari, on phones or with a real speech service.*
 
 ## Pictures
 
