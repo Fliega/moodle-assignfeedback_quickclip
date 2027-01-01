@@ -2,6 +2,11 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 1.0.2
+
+* Alt+S, Alt+Q and Alt+1 to Alt+9 typed a letter or digit into the feedback instead of doing their work when they were pressed right after the editor had appeared. They work from the first inserted snippet on.
+* On slow connections, where the editor needs more than six seconds to load, these shortcuts never worked inside of it. The drawer waits for one minute now.
+
 ## 1.0.1
 
 * A voice note or screen clip could still be opened by its address while the mark of the student was hidden in the gradebook. It is refused now, as the feedback itself is.
