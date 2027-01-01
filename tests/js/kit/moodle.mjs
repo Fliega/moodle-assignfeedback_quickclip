@@ -495,7 +495,7 @@ const usual = () => {
         'core/modal_events': EVENTS,
         'core/log': log,
         'core/prefetch': {prefetchStrings: (component, keys) => seen.prefetched.push(...keys.map((name) => `${component}/${name}`)),
-            prefetchString: (component, name) => seen.prefetched.push(`${component}/${name}`), prefetchTemplates: () => undefined, prefetchTemplate: () => undefined},
+            prefetchString: (component, name) => seen.prefetched.push(`${component}/${name}`), prefetchTemplates: (names) => seen.prefetched.push(...names), prefetchTemplate: (name) => seen.prefetched.push(name)},
         'core/pubsub': {
             subscribe: (name, listener) => (seen.listeners[name] = [...seen.listeners[name] ?? [], listener]),
             publish: (name, value) => (seen.listeners[name] ?? []).forEach((listener) => listener(value)),
