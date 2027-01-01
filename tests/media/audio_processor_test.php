@@ -199,6 +199,11 @@ final class audio_processor_test extends \advanced_testcase {
         $scale = "\x2A\xD7\xB1" . pack('N', 0x10000000 | $size) . str_repeat("\x01", $size);
         $info = "\x15\x49\xA9\x66" . pack('N', 0x10000000 | strlen($scale)) . $scale;
         $webm = "\x1A\x45\xDF\xA3\x84" . "\x42\x82\x84" . 'webm' . "\x18\x53\x80\x67\x01\xFF\xFF\xFF\xFF\xFF\xFF\xFF" . $info;
+        if (!function_exists('memory_reset_peak_usage')) {
+            // PHP 8.1 cannot tell how much memory this call alone needed.
+            $this->assertNull(audio_processor::measure($webm));
+            return;
+        }
         memory_reset_peak_usage();
         $before = memory_get_usage();
         $this->assertNull(audio_processor::measure($webm));

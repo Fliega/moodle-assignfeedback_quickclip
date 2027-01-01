@@ -12,6 +12,7 @@ All notable changes to `assignfeedback_quickclip` are listed here. Versions foll
 * A grade saved while a voice note or clip was still being sent left the file behind. Saving waits now, with a message.
 * When the login has ended, the message says what to do with the recording and the texts. Before, it was "Web service is not available".
 * Without a connection, most buttons of the drawer did nothing at all, and the list of snippets kept saying "Loading". Both say now that the server cannot be reached.
+* The question before a snippet is deleted did not open when the connection was already lost. Its texts are loaded with the drawer now.
 * A screen clip that was too large for the browser blocked the button "Attach clip" without a message.
 * Titles with a "<", such as "p<0.05", were cut in class insights, announcement drafts and the export of personal data.
 * Snippets of deleted people and deleted course categories stayed in the database. They are removed with the next deleted activity or course.

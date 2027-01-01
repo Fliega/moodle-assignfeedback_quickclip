@@ -494,7 +494,8 @@ const usual = () => {
         'core/modal_cancel': {default: class extends Modal {}},
         'core/modal_events': EVENTS,
         'core/log': log,
-        'core/prefetch': {prefetchStrings: () => undefined, prefetchString: () => undefined, prefetchTemplates: () => undefined, prefetchTemplate: () => undefined},
+        'core/prefetch': {prefetchStrings: (component, keys) => seen.prefetched.push(...keys.map((name) => `${component}/${name}`)),
+            prefetchString: (component, name) => seen.prefetched.push(`${component}/${name}`), prefetchTemplates: () => undefined, prefetchTemplate: () => undefined},
         'core/pubsub': {
             subscribe: (name, listener) => (seen.listeners[name] = [...seen.listeners[name] ?? [], listener]),
             publish: (name, value) => (seen.listeners[name] ?? []).forEach((listener) => listener(value)),
@@ -597,7 +598,7 @@ export const page = (html = '', {url = 'https://moodle.test/page.php', component
     turn++;
     stubs = usual();
     Object.assign(seen, {signin: [], modals: [], questions: [], exceptions: [], alerts: [], notifications: [], toasts: [], pending: [], listeners: {}, trapped: [], filtered: [],
-        saved: [], changed: [], beacons: [], preferences: [], policy: true, opened: [], copied: [], went: []});
+        saved: [], changed: [], beacons: [], preferences: [], policy: true, opened: [], copied: [], went: [], prefetched: []});
     Object.assign(server, {state: 'ok', list: {}, requests: []});
     const document = new dom.Document();
     const window = new dom.EventTarget();

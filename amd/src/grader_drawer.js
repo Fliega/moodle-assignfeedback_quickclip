@@ -30,6 +30,7 @@ import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import {prefetchStrings} from 'core/prefetch';
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 import FeedbackEditor from 'assignfeedback_quickclip/local/editor';
@@ -175,6 +176,12 @@ class Drawer {
             'scopeuser', 'scopeassign', 'scopecourse', 'scopecategory',
             'nosnippets', 'nosnippetsmatch', 'savetoquickclip', 'movesnippettitle', 'movetotop',
         ];
+        // Questions and messages of the drawer have to work after the connection is lost, so their texts are fetched now.
+        prefetchStrings(COMPONENT, [
+            'deletesnippettitle', 'deletesnippetconfirm', 'snippetdeleted', 'snippetinserted', 'gradeadjusted', 'snippetsaved',
+            'addsnippet', 'editsnippettitle', 'savesnippet', 'movesnippetintro', 'moveafter', 'snippetmoved',
+        ]);
+        prefetchStrings('core', ['delete']);
         const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
         this.strings.unsavedchanges = await getString('unsavedchanges', 'mod_assign');
         keys.forEach((key, index) => {

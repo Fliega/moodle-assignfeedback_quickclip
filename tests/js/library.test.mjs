@@ -200,6 +200,13 @@ test('A snippet is deleted after the question only, and a failure is told', asyn
     assert.deepEqual(page.titles(), ['p<0.05 & more']);
 });
 
+test('The texts of the question before deleting are there before the connection can be lost', async() => {
+    await grade({list: [snippet(1, 'Naming')]});
+    for (const name of ['assignfeedback_quickclip/deletesnippettitle', 'assignfeedback_quickclip/deletesnippetconfirm', 'core/delete']) {
+        assert.ok(seen.prefetched.includes(name), name);
+    }
+});
+
 test('Snippets move with the dialogue and with the keyboard, and go back when the server refuses', async() => {
     const page = await grade({list: ['One', 'Two', 'Three'].map((title, index) => snippet(index + 1, title))});
     await click(button(page, 'move-snippet', 1));

@@ -335,6 +335,7 @@ Feature: Graders give feedback with snippets from the QuickClip drawer
     And I set the field "Grade out of 100" to "80"
     When the connection is lost beside the QuickClip drawer
     And I click on "Delete snippet Unstable sort" "button"
+    And I click on "Delete" "button" in the "Delete snippet" "dialogue"
     Then I should see "The server cannot be reached at the moment"
     And I click on "Insert snippet Unstable sort" "button"
     And the QuickClip note should contain "The sort does not keep equal keys in order."
