@@ -2,6 +2,10 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 1.0.3
+
+* Every template and stylesheet names its copyright holder and licence, as Moodle asks for. Nothing changes in use.
+
 ## 1.0.2
 
 * Alt+S, Alt+Q and Alt+1 to Alt+9 typed a letter or digit into the feedback instead of doing their work when they were pressed right after the editor had appeared. They work from the first inserted snippet on.
