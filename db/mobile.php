@@ -19,7 +19,7 @@
  *
  * @package    assignfeedback_quickclip
  * @author     Fliega
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -38,7 +38,7 @@ $addons = [
                 ],
                 'styles' => [
                     'url' => $CFG->wwwroot . '/mod/assign/feedback/quickclip/mobile.css',
-                    'version' => 2026121900,
+                    'version' => 2027010100,
                 ],
             ],
         ],
