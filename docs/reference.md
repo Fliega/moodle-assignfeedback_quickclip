@@ -12,7 +12,7 @@ Settings, capabilities, stored data, web services, privacy, limitations and test
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 1.0.1 |
+| Release | 1.0.2 |
 | Dependencies | None |
 
 Automated tests run on Moodle 4.5, 5.0, 5.2 and 5.3 and on the development branch. Recording needs a current version of

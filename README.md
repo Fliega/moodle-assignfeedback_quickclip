@@ -63,11 +63,11 @@ Plugins > Install plugins*. Then tick *QuickClip* under *Feedback types* in an a
 
 <br>
 
-| What | How much (version 1.0.1; the rows marked * were measured with earlier versions) |
+| What | How much (version 1.0.2; the rows marked * were measured with earlier versions) |
 |---|---|
 | Unit tests | 135 tests with 602 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
 | Browser tests | 33 scenarios with 632 steps in Chrome on Moodle 4.5 and 5.3 |
-| JavaScript tests | 59 tests, also with a server that refuses, hangs or has ended the login |
+| JavaScript tests | 61 tests, also with a server that refuses, hangs or has ended the login |
 | Data * | 120 submissions, 80 of them marked with voice notes, 200 snippets in four libraries, backup, restore, copy of an activity and course reset |
 | Roles * | grader, two non-editing teachers with and without a group, learners and anonymous marking, also with voice notes of other people |
 | Recording * | sound from the test microphone of Chrome, a blocked microphone, a file of 18 MB and one over the upload limit |

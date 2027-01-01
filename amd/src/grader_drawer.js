@@ -50,6 +50,9 @@ const PREFIX = 'assignfeedbackquickclip';
 /** @var {Number} Largest number of snippet references the server keeps. */
 const MAX_SNIPPETS = 100;
 
+/** @var {Number} How often the drawer looks for an editor that is still loading, every 600 ms: one minute. */
+const EDITOR_ATTEMPTS = 100;
+
 /** @var {String} Local storage key for the collapsed state. */
 const COLLAPSED_KEY = 'assignfeedback_quickclip_collapsed';
 
@@ -159,7 +162,7 @@ class Drawer {
             this.restoreCollapsed();
             this.media.init();
             await this.loadSnippets();
-            this.watchEditors(10);
+            this.watchEditors(EDITOR_ATTEMPTS);
         } catch (e) {
             showError(e);
         }
@@ -560,6 +563,8 @@ class Drawer {
         }
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:insert');
         this.getTargetEditor().insert(snippet.html);
+        // The cursor is in the editor now, so the next key has to reach the shortcuts.
+        this.bindEditors();
         if (this.payload.snippets.length < MAX_SNIPPETS) {
             this.payload.snippets.push({id: snippet.id, category: snippet.category, delta: snippet.pointdelta});
             this.updatePayload({});
@@ -1047,20 +1052,30 @@ class Drawer {
     }
 
     /**
-     * Binds selection and shortcut handling to the feedback editors, retrying while TinyMCE loads.
+     * Binds selection and shortcut handling to the feedback editors that are ready.
      *
-     * Sites with plain text editors stop retrying after a few seconds.
+     * @returns {Boolean} Whether every editor is a TinyMCE editor and bound.
+     */
+    bindEditors() {
+        const onSelect = (text, rect) => this.showSelectionButton(text, rect);
+        const onKeydown = (e) => this.handleKey(e, true);
+        // No every() on the editors themselves: it would leave out the second one while the first is still loading.
+        return [this.note, this.comments]
+            .filter((editor) => editor.exists())
+            .map((editor) => editor.watch(onSelect, onKeydown))
+            .every((kind) => kind === 'tiny');
+    }
+
+    /**
+     * Binds the editors, retrying while TinyMCE loads.
+     *
+     * TinyMCE starts after the form and can take long on a slow connection. Plain text areas stay bound meanwhile,
+     * and sites that have only those stop retrying in the end.
      *
      * @param {Number} attempts Attempts left.
      */
     watchEditors(attempts) {
-        const onSelect = (text, rect) => this.showSelectionButton(text, rect);
-        const onKeydown = (e) => this.handleKey(e, true);
-        // TinyMCE starts after the form, so keep trying until it is up; plain text areas stay bound meanwhile.
-        const done = [this.note, this.comments]
-            .filter((editor) => editor.exists())
-            .every((editor) => editor.watch(onSelect, onKeydown) === 'tiny');
-        if (!done && attempts > 0 && this.root.isConnected) {
+        if (!this.bindEditors() && attempts > 0 && this.root.isConnected) {
             window.setTimeout(() => this.watchEditors(attempts - 1), 600);
         }
     }

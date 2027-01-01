@@ -55,6 +55,9 @@ Cases marked (automatic) are also covered by a unit, browser or JavaScript test.
 - [ ] TP-06 Add the snippet "p<0.05 & more". Title and text are complete in the list. (automatic)
 - [ ] TP-07 Open *Class pulse*. The most common issues are listed with their share. (automatic)
 - [ ] TP-08 Press the shortcut for *Save and show next* after typing in the editor. The text is stored. (automatic)
+- [ ] TP-69 Slow down the network in the developer tools of the browser ("Slow 3G") and open the grading page. As soon as the editor
+  is there, insert *Base case missing* and press Alt+S at once. The next student appears, and the note of the first one has no "s" at
+  its end. (automatic)
 - [ ] TP-09 Open "Blind essay". No name appears in the drawer, in snippets or in file names.
 - [ ] TP-10 Look at the grading page in dark mode. Text on coloured buttons is readable.
 - [ ] TP-11 On Moodle 4.5, open the drawer, *Class pulse*, *Export or import snippets* and *Add snippet* at 390 and 1366 pixels. Badges have colours, icon

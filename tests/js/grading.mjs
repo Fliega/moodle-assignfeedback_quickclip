@@ -151,6 +151,12 @@ export const blank = (html = '') => {
     window.AudioContext = undefined;
     window.webkitAudioContext = undefined;
     delete globalThis.AudioContext;
+    // The drawer looks for an editor for one minute, and Node would wait for it.
+    const later = window.setTimeout;
+    window.setTimeout = (callback, delay) => {
+        const timer = later(callback, delay);
+        return delay === 600 ? timer.unref() : timer;
+    };
     window.M.core_formchangechecker.set_form_changed = () => {
         blank.changes++;
     };
