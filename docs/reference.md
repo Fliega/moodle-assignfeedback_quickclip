@@ -12,7 +12,7 @@ Settings, capabilities, stored data, web services, privacy, limitations and test
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 1.0.0 |
+| Release | 1.0.1 |
 | Dependencies | None |
 
 Automated tests run on Moodle 4.5, 5.0, 5.2 and 5.3 and on the development branch. Recording needs a current version of
@@ -100,7 +100,7 @@ QuickClip fields can also be sent with `mod_assign_save_grade` and `mod_assign_s
   deleted with the assignment data of the student. Personal snippets of a grader are exported and deleted with their
   user data. Shared snippets stay for the marking team without the name of the author.
 - **Release of feedback:** with a marking workflow, students see nothing, and cannot download files, until the feedback
-  is released.
+  is released. While the mark is hidden in the gradebook, the files are closed to the student as well.
 - **Anonymous marking:** while an assignment is marked anonymously, the name placeholders stay empty for every grader.
 - **File checks:** a voice note is kept only if its content is a WebM, Ogg, MP3, MP4/M4A or WAV recording with a
   matching MIME type and a length within the site limit. The grader is told which files were not kept.

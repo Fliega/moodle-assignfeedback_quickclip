@@ -544,11 +544,19 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
         $feedback = $this->get_feedback($gradeid);
         $values = $this->extract_values($data, $feedback);
 
+        $known = array_map(
+            static fn(stored_file $file): string => $file->get_contenthash(),
+            get_file_storage()->get_area_files($context->id, self::COMPONENT, self::FILEAREA_AUDIO, $gradeid, 'id', false)
+        );
         if (!empty($data->{self::PREFIX . '_audio_filemanager'}) && $this->is_voice_enabled()) {
             $draftid = (int)$data->{self::PREFIX . '_audio_filemanager'};
-            if ($values->audioduration === null && $this->draft_differs($draftid, self::FILEAREA_AUDIO, $gradeid)) {
+            if ($this->draft_differs($draftid, self::FILEAREA_AUDIO, $gradeid)) {
                 // The stored length belongs to the recording that is replaced here.
-                $values->audioduration = 0;
+                $values->audioduration = $values->audioduration ?? 0;
+                if (!empty($feedback->transcriptdraft) && $values->transcript === (string)$feedback->transcript) {
+                    // So does an automatic transcript that nobody has changed. The new recording gets its own.
+                    $values->transcript = '';
+                }
             }
             file_save_draft_area_files(
                 $draftid,
@@ -574,7 +582,8 @@ class assign_feedback_quickclip extends assign_feedback_plugin {
             $context,
             $gradeid,
             $values->audioduration ?? (int)($feedback->audioduration ?? 0),
-            $this->get_max_duration()
+            $this->get_max_duration(),
+            $known
         );
         $this->notify_rejected_audio($audio->rejected);
 

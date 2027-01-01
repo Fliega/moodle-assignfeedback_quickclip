@@ -195,4 +195,32 @@ final class analytics_engine_test extends \advanced_testcase {
         set_config('analytics', 0, 'assignfeedback_quickclip');
         $this->assertFalse(analytics_engine::is_enabled());
     }
+
+    /**
+     * Titles with a "<" are shown in full, and tags in titles of older versions are not.
+     *
+     * @return void
+     */
+    public function test_titles_with_signs(): void {
+        $this->resetAfterTest();
+        $dg = $this->getDataGenerator();
+        $course = $dg->create_course();
+        $module = $dg->create_module('assign', ['course' => $course->id]);
+        $generator = $dg->get_plugin_generator('assignfeedback_quickclip');
+        $titles = ['p<0.05 is not "true"', 'R & D < 5 %', 'a <= b', 'Use <b>const</b>'];
+        foreach ($titles as $title) {
+            $snippet = $generator->create_snippet(['contextid' => \context_module::instance($module->cmid)->id, 'title' => $title]);
+            $student = $dg->create_and_enrol($course, 'student');
+            $generator->create_usage([
+                'assignment' => $module->id,
+                'snippetid' => $snippet->id,
+                'userid' => $student->id,
+                'graderid' => $student->id,
+            ]);
+        }
+        $this->assertEqualsCanonicalizing(
+            ['p<0.05 is not "true"', 'R & D < 5 %', 'a <= b', 'Use const'],
+            array_column(analytics_engine::get_top_issues((int)$module->id), 'title')
+        );
+    }
 }

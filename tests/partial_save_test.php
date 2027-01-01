@@ -19,6 +19,7 @@ namespace assignfeedback_quickclip;
 use context_user;
 use mod_assign_external;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\assign_feedback_quickclip::class)]
 /**
  * Tests for grading tools that send no QuickClip fields, or only some of them.
  *

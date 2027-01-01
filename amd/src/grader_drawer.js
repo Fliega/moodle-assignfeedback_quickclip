@@ -30,6 +30,7 @@ import ModalEvents from 'core/modal_events';
 import ModalSaveCancel from 'core/modal_save_cancel';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import {prefetchStrings, prefetchTemplates} from 'core/prefetch';
 import Templates from 'core/templates';
 import {getString, getStrings} from 'core/str';
 import FeedbackEditor from 'assignfeedback_quickclip/local/editor';
@@ -38,7 +39,7 @@ import LibraryTransfer from 'assignfeedback_quickclip/local/library_transfer';
 const htmlToText = (html) => FeedbackEditor.htmlToText(html);
 import MediaPanel from 'assignfeedback_quickclip/local/media_panel';
 import Reorder from 'assignfeedback_quickclip/local/reorder';
-import {request} from 'assignfeedback_quickclip/local/request';
+import {escapeText, request, showError} from 'assignfeedback_quickclip/local/request';
 
 /** @var {String} Component name. */
 const COMPONENT = 'assignfeedback_quickclip';
@@ -122,6 +123,8 @@ class Drawer {
         this.query = '';
         this.strings = {};
         this.pulseLoaded = false;
+        this.opening = false;
+        this.drafting = false;
         this.selection = null;
         this.payloadField = this.form.querySelector(`[name="${PREFIX}_payload"]`);
         this.payload = this.readPayload();
@@ -158,7 +161,7 @@ class Drawer {
             await this.loadSnippets();
             this.watchEditors(10);
         } catch (e) {
-            Notification.exception(e);
+            showError(e);
         }
         pending.resolve();
     }
@@ -168,11 +171,18 @@ class Drawer {
      */
     async loadStrings() {
         const keys = [
-            'recordingunsaved',
+            'recordingunsaved', 'uploadunfinished',
             'categorystrength', 'categoryimprove', 'categorycritical', 'categoryresource',
             'scopeuser', 'scopeassign', 'scopecourse', 'scopecategory',
             'nosnippets', 'nosnippetsmatch', 'savetoquickclip', 'movesnippettitle', 'movetotop',
         ];
+        // Questions and messages of the drawer have to work after the connection is lost, so they are fetched now.
+        prefetchStrings(COMPONENT, [
+            'deletesnippettitle', 'deletesnippetconfirm', 'snippetdeleted', 'snippetinserted', 'gradeadjusted', 'snippetsaved',
+            'addsnippet', 'editsnippettitle', 'savesnippet', 'movesnippetintro', 'moveafter', 'snippetmoved',
+        ]);
+        prefetchStrings('core', ['delete', 'cancel']);
+        prefetchTemplates(['core/modal_delete_cancel', 'core/modal_backdrop']);
         const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
         this.strings.unsavedchanges = await getString('unsavedchanges', 'mod_assign');
         keys.forEach((key, index) => {
@@ -229,13 +239,15 @@ class Drawer {
         }
         const id = Number(button.dataset.snippetid);
         const actions = {
-            'insert': () => this.insert(id),
-            'edit-snippet': () => this.openForm(this.find(id)),
-            'delete-snippet': () => this.confirmDelete(this.find(id)),
-            'move-snippet': () => this.openMoveDialog(this.find(id)),
-            'add-snippet': () => this.openForm(null),
-            'transfer-library': () => this.openTransfer(),
-            'add-criterion-snippet': () => this.openForm(null, {criterionid: Number(button.dataset.criterionid)}),
+            // The second click of a double click would insert the text twice and change the grade twice.
+            'insert': () => (e.detail > 1 ? null : this.insert(id)),
+            'edit-snippet': () => this.openOnce(() => this.openForm(this.find(id))),
+            'delete-snippet': () => this.openOnce(() => this.confirmDelete(this.find(id))),
+            'move-snippet': () => this.openOnce(() => this.openMoveDialog(this.find(id))),
+            'add-snippet': () => this.openOnce(() => this.openForm(null)),
+            'transfer-library': () => this.openOnce(() => this.openTransfer()),
+            'add-criterion-snippet': () => this.openOnce(
+                () => this.openForm(null, {criterionid: Number(button.dataset.criterionid)})),
             'toggle-drawer': () => this.setCollapsed(!this.isCollapsed()),
             'show-rubric': () => this.showRubric(),
             'refresh-pulse': () => this.loadPulse(),
@@ -245,6 +257,24 @@ class Drawer {
             e.preventDefault();
             actions[button.dataset.action]();
         }
+    }
+
+    /**
+     * Opens a dialogue. Its texts may take a while, so further clicks do nothing until it is there.
+     *
+     * @param {Function} open Opens the dialogue.
+     */
+    async openOnce(open) {
+        if (this.opening) {
+            return;
+        }
+        this.opening = true;
+        try {
+            await open();
+        } catch (e) {
+            showError(null);
+        }
+        this.opening = false;
     }
 
     /**
@@ -341,10 +371,25 @@ class Drawer {
             this.renderScopeFilter();
             await this.renderSnippets();
         } catch (e) {
-            Notification.exception(e);
+            this.showLoadError(this.list.querySelector('[data-region="loading"]'), e);
         }
         this.list.setAttribute('aria-busy', 'false');
         pending.resolve();
+    }
+
+    /**
+     * Says that something could not be loaded, in the place where it would stand.
+     *
+     * @param {HTMLElement|null} place Element that says "Loading", null once there is older content to keep.
+     * @param {Error|Object} error Error.
+     */
+    showLoadError(place, error) {
+        if (!place) {
+            showError(error);
+            return;
+        }
+        place.textContent = error.message || error.error || String(error);
+        place.setAttribute('role', 'alert');
     }
 
     /**
@@ -519,24 +564,39 @@ class Drawer {
             this.payload.snippets.push({id: snippet.id, category: snippet.category, delta: snippet.pointdelta});
             this.updatePayload({});
         }
-        const messages = [await getString('snippetinserted', COMPONENT, snippet.title)];
+        // The grade changes together with the text. What follows may need the server, and the connection may be lost.
         const grade = this.applyDelta(snippet.pointdelta);
-        if (grade !== null) {
-            messages.push(await getString('gradeadjusted', COMPONENT, grade));
+        try {
+            const messages = [await getString('snippetinserted', COMPONENT, snippet.title)];
+            if (grade !== null) {
+                messages.push(await getString('gradeadjusted', COMPONENT, grade));
+            }
+            this.announce(messages.join(' '));
+            if (!this.used.has(id)) {
+                this.used.add(id);
+                await this.refreshCard(snippet);
+            }
+        } catch (error) {
+            window.console.warn(error);
+        } finally {
+            pending.resolve();
         }
-        this.announce(messages.join(' '));
-        if (!this.used.has(id)) {
-            this.used.add(id);
-            const html = await this.renderCard(snippet);
-            this.root.querySelectorAll(`.qclip-snippet[data-snippetid="${id}"]`).forEach((card) => {
-                const template = document.createElement('template');
-                template.innerHTML = html.trim();
-                const fresh = template.content.firstElementChild;
-                fresh.hidden = card.hidden;
-                card.replaceWith(fresh);
-            });
-        }
-        pending.resolve();
+    }
+
+    /**
+     * Draws the card of a snippet again, in every list that shows it.
+     *
+     * @param {Object} snippet Snippet.
+     */
+    async refreshCard(snippet) {
+        const html = await this.renderCard(snippet);
+        this.root.querySelectorAll(`.qclip-snippet[data-snippetid="${snippet.id}"]`).forEach((card) => {
+            const template = document.createElement('template');
+            template.innerHTML = html.trim();
+            const fresh = template.content.firstElementChild;
+            fresh.hidden = card.hidden;
+            card.replaceWith(fresh);
+        });
     }
 
     /**
@@ -652,11 +712,7 @@ class Drawer {
                 this.announce(await getString('importfinished', COMPONENT, this.strings['scope' + scope]));
             },
         });
-        try {
-            await transfer.open();
-        } catch (e) {
-            Notification.exception(e);
-        }
+        await transfer.open();
     }
 
     /**
@@ -712,6 +768,10 @@ class Drawer {
             (value('title') ? body : title).focus();
             return;
         }
+        if (form.dataset.saving) {
+            return;
+        }
+        form.dataset.saving = '1';
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:save');
         const optional = (name, parse) => (value(name) === '' ? null : parse(value(name)));
         try {
@@ -734,6 +794,7 @@ class Drawer {
             error.textContent = e.message || e.error || String(e);
             error.hidden = false;
         }
+        delete form.dataset.saving;
         pending.resolve();
     }
 
@@ -746,21 +807,29 @@ class Drawer {
         if (!snippet) {
             return;
         }
-        try {
-            await Notification.deleteCancelPromise(
-                await getString('deletesnippettitle', COMPONENT),
-                await getString('deletesnippetconfirm', COMPONENT, snippet.title),
-            );
-        } catch (e) {
-            return;
-        }
+        // Not deleteCancelPromise(): closed with Escape, it never ends.
+        await Notification.deleteCancel(
+            await getString('deletesnippettitle', COMPONENT),
+            await getString('deletesnippetconfirm', COMPONENT, escapeText(snippet.title)),
+            await getString('delete', 'core'),
+            () => this.deleteSnippet(snippet),
+            () => null,
+        );
+    }
+
+    /**
+     * Deletes a snippet.
+     *
+     * @param {Object} snippet Snippet.
+     */
+    async deleteSnippet(snippet) {
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:delete');
         try {
             await request('assignfeedback_quickclip_delete_snippet', {cmid: this.cmid, id: snippet.id});
             await this.loadSnippets();
             this.announce(await getString('snippetdeleted', COMPONENT, snippet.title));
         } catch (e) {
-            Notification.exception(e);
+            showError(e);
         }
         pending.resolve();
     }
@@ -888,7 +957,7 @@ class Drawer {
         } catch (e) {
             this.snippets = previous;
             this.applyFilters();
-            Notification.exception(e);
+            showError(e);
         }
         pending.resolve();
     }
@@ -943,7 +1012,7 @@ class Drawer {
             Templates.replaceNodeContents(region, html, js);
             this.pulseLoaded = true;
         } catch (e) {
-            Notification.exception(e);
+            this.showLoadError(this.pulseLoaded ? null : region.firstElementChild, e);
         }
         pending.resolve();
     }
@@ -952,6 +1021,10 @@ class Drawer {
      * Drafts the class announcement and shows it in a dialogue.
      */
     async draftAnnouncement() {
+        if (this.drafting) {
+            return;
+        }
+        this.drafting = true;
         const pending = new Pending('assignfeedback_quickclip/grader_drawer:announcement');
         try {
             const draft = await request('assignfeedback_quickclip_draft_announcement', {cmid: this.cmid, useai: true}, 300000);
@@ -967,8 +1040,9 @@ class Drawer {
             });
             modal.show();
         } catch (e) {
-            Notification.exception(e);
+            showError(e);
         }
+        this.drafting = false;
         pending.resolve();
     }
 
@@ -1030,7 +1104,7 @@ class Drawer {
             button.hidden = true;
             const words = this.selection.split(/\s+/);
             const title = words.slice(0, 6).join(' ') + (words.length > 6 ? '…' : '');
-            this.openForm(null, {body: this.selection, title});
+            this.openOnce(() => this.openForm(null, {body: this.selection, title}));
         };
         // Act on mousedown so the editor keeps its selection; keyboard users get the click.
         button.addEventListener('mousedown', (e) => {
@@ -1088,12 +1162,13 @@ class Drawer {
     }
 
     /**
-     * Stops the grade from being saved while a recording is not saved yet: Moodle then replaces the form.
+     * Stops the grade from being saved while a recording is not saved or a file not sent yet: Moodle then replaces the form.
      *
      * @param {Event} e Click on a save button, or submit event of the form.
      */
     guardRecording(e) {
-        if (!this.root.isConnected || !this.media.hasUnsavedRecording()) {
+        const unsaved = this.root.isConnected ? this.media.getUnsaved() : '';
+        if (!unsaved) {
             return;
         }
         // Moodle offers "Save and continue" before it shows another learner.
@@ -1112,8 +1187,7 @@ class Drawer {
         }
         this.setCollapsed(false);
         this.showTab('media');
-        this.media.showUnsavedRecording(this.strings.recordingunsaved);
-        this.root.querySelector('[data-region="recorder"]').scrollIntoView({block: 'nearest'});
+        this.media.showUnsaved(this.strings[unsaved]);
     }
 
     /**

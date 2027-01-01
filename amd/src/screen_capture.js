@@ -405,12 +405,16 @@ export default class ScreenCapture {
             output.height = Math.max(1, Math.round(box.h));
             output.getContext('2d').drawImage(this.canvas, box.x, box.y, box.w, box.h, 0, 0, output.width, output.height);
         }
-        const blob = await toBlob(output);
-        const extension = blob.type === 'image/webp' ? 'webp' : 'png';
         const stamp = new Date().toISOString().slice(0, 19).replace(/[^0-9]/g, '');
         try {
+            // Browsers return nothing for a picture above their size limit.
+            const blob = await toBlob(output);
+            if (!blob) {
+                Notification.addNotification({message: await getString('cliptoolarge', 'assignfeedback_quickclip'), type: 'error'});
+            }
             // A clip that could not be uploaded stays open with its marks.
-            if (await this.onAttach(blob, 'screen-clip-' + stamp + '.' + extension)) {
+            const extension = blob?.type === 'image/webp' ? 'webp' : 'png';
+            if (blob && await this.onAttach(blob, 'screen-clip-' + stamp + '.' + extension)) {
                 this.close();
             } else if (crop) {
                 this.shapes.push(crop);

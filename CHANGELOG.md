@@ -2,6 +2,22 @@
 
 All notable changes to `assignfeedback_quickclip` are listed here. Versions follow semantic versioning.
 
+## 1.0.1
+
+* A voice note or screen clip could still be opened by its address while the mark of the student was hidden in the gradebook. It is refused now, as the feedback itself is.
+* After an administrator had set a shorter "Longest voice note", saving a grade again deleted recordings that were longer. The limit counts for new recordings only.
+* When a voice note was replaced, the automatic transcript of the old one was stored as checked and shown to the student. It is removed now, and the new recording gets its own.
+* A double click on "Save snippet" saved the snippet twice, and one on the insert button inserted the text twice and changed the grade twice. Double clicks on other buttons opened two dialogues or asked for two announcement drafts.
+* A recording was lost when it was made while the one before was still being sent.
+* A grade saved while a voice note or clip was still being sent left the file behind. Saving waits now, with a message.
+* When the login has ended, the message says what to do with the recording and the texts. Before, it was "Web service is not available".
+* Without a connection, most buttons of the drawer did nothing at all, and the list of snippets kept saying "Loading". Both say now that the server cannot be reached.
+* The question before a snippet is deleted did not open when the connection was already lost. Its texts are loaded with the drawer now.
+* A screen clip that was too large for the browser blocked the button "Attach clip" without a message.
+* Titles with a "<", such as "p<0.05", were cut in class insights, announcement drafts and the export of personal data.
+* Snippets of deleted people and deleted course categories stayed in the database. They are removed with the next deleted activity or course.
+* A damaged WAV file caused a warning, and a prepared WebM file could use more than a gigabyte of memory.
+
 ## 1.0.0
 
 Released on 2026-12-27. First stable version. The code is the same as in 0.7.4.

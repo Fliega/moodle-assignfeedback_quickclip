@@ -46,13 +46,43 @@ function assignfeedback_quickclip_pluginfile(
     $forcedownload,
     array $options = []
 ) {
+    $file = assignfeedback_quickclip_find_file($course, $cm, $context, (string)$filearea, $args);
+    if (!$file) {
+        return false;
+    }
+
+    // Audio and raster images play inline. Anything else is always downloaded.
+    $mimetype = (string)$file->get_mimetype();
+    $inline = str_starts_with($mimetype, 'audio/')
+        || (str_starts_with($mimetype, 'image/') && $mimetype !== 'image/svg+xml');
+
+    send_stored_file($file, DAYSECS, 0, $forcedownload || !$inline, $options);
+}
+
+/**
+ * Finds a voice note or screen clip that the current user may open at this moment.
+ *
+ * @param stdClass $course Course record.
+ * @param stdClass|cm_info $cm Course module.
+ * @param context $context Module context.
+ * @param string $filearea quickclip_audio or quickclip_clips.
+ * @param array $args Item id (assign_grades.id) followed by the file path.
+ * @return stored_file|null Null when there is no such file for this user.
+ */
+function assignfeedback_quickclip_find_file(
+    stdClass $course,
+    stdClass|cm_info $cm,
+    context $context,
+    string $filearea,
+    array $args
+): ?stored_file {
     global $CFG, $DB, $USER;
 
     if ($context->contextlevel != CONTEXT_MODULE) {
-        return false;
+        return null;
     }
     if (!in_array($filearea, ['quickclip_audio', 'quickclip_clips'], true)) {
-        return false;
+        return null;
     }
 
     require_once($CFG->dirroot . '/mod/assign/locallib.php');
@@ -64,13 +94,13 @@ function assignfeedback_quickclip_pluginfile(
 
     $assign = new assign($context, $cm, $course);
     if ((int)$assign->get_instance()->id !== (int)$record->assignment) {
-        return false;
+        return null;
     }
     if (!$assign->can_view_submission($userid)) {
-        return false;
+        return null;
     }
     if ($userid !== (int)$USER->id && !groups_user_groups_visible($course, $userid, $cm)) {
-        return false;
+        return null;
     }
 
     // Students see QuickClip feedback only after it has been released through the marking workflow.
@@ -78,8 +108,13 @@ function assignfeedback_quickclip_pluginfile(
     if (!$isgrader && $userid === (int)$USER->id && $assign->get_instance()->markingworkflow) {
         $flags = $assign->get_user_flags($userid, false);
         if (!$flags || $flags->workflowstate !== ASSIGN_MARKING_WORKFLOW_STATE_RELEASED) {
-            return false;
+            return null;
         }
+    }
+
+    // A mark that is hidden in the gradebook hides its feedback on the page of the assignment, so the files stay closed too.
+    if (!$isgrader && $userid === (int)$USER->id && assignfeedback_quickclip_is_grade_hidden($assign, $record)) {
+        return null;
     }
 
     $filename = array_pop($args);
@@ -87,14 +122,28 @@ function assignfeedback_quickclip_pluginfile(
 
     $fs = get_file_storage();
     $file = $fs->get_file($context->id, 'assignfeedback_quickclip', $filearea, $itemid, $filepath, $filename);
-    if (!$file || $file->is_directory()) {
+    return $file && !$file->is_directory() ? $file : null;
+}
+
+/**
+ * Whether the gradebook hides the current grade of a student, as the assignment itself asks before it shows feedback.
+ *
+ * Earlier attempts are left out: Moodle lists them with their feedback in the history of the attempts.
+ *
+ * @param assign $assign Assignment.
+ * @param stdClass $grade Row of assign_grades with id and userid.
+ * @return bool
+ */
+function assignfeedback_quickclip_is_grade_hidden(assign $assign, stdClass $grade): bool {
+    global $CFG;
+    require_once($CFG->libdir . '/gradelib.php');
+
+    $instance = $assign->get_instance();
+    $latest = $assign->get_user_grade((int)$grade->userid, false);
+    if ((int)$instance->grade === GRADE_TYPE_NONE || !$latest || (int)$latest->id !== (int)$grade->id) {
         return false;
     }
-
-    // Audio and raster images play inline. Anything else is always downloaded.
-    $mimetype = (string)$file->get_mimetype();
-    $inline = str_starts_with($mimetype, 'audio/')
-        || (str_starts_with($mimetype, 'image/') && $mimetype !== 'image/svg+xml');
-
-    send_stored_file($file, DAYSECS, 0, $forcedownload || !$inline, $options);
+    $info = grade_get_grades($assign->get_course()->id, 'mod', 'assign', $instance->id, $grade->userid);
+    $gradebook = ($info->items[0] ?? null)?->grades[$grade->userid] ?? null;
+    return !$gradebook || $gradebook->hidden;
 }

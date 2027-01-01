@@ -143,14 +143,26 @@ class audio_processor {
      * @param int $gradeid assign_grades.id, the file item id.
      * @param int $reported Length the recorder reported, in seconds.
      * @param int $maxduration Longest allowed voice note in seconds.
+     * @param string[] $known Content hashes of recordings that were accepted earlier. They stay as they are.
      * @return stdClass duration (seconds of the kept voice note, 0 when none) and rejected (file name => REJECT_* reason).
      */
-    public static function process_area(context $context, int $gradeid, int $reported, int $maxduration): stdClass {
+    public static function process_area(
+        context $context,
+        int $gradeid,
+        int $reported,
+        int $maxduration,
+        array $known = []
+    ): stdClass {
         $fs = get_file_storage();
         $files = $fs->get_area_files($context->id, 'assignfeedback_quickclip', 'quickclip_audio', $gradeid, 'id', false);
 
         $result = (object)['duration' => 0, 'rejected' => []];
         foreach ($files as $file) {
+            if (in_array($file->get_contenthash(), $known, true)) {
+                // A shorter limit counts for new recordings only.
+                $result->duration = self::get_duration($file) ?? max(0, $reported);
+                continue;
+            }
             if (!self::is_valid($file)) {
                 $result->rejected[$file->get_filename()] = self::REJECT_TYPE;
                 $file->delete();
@@ -197,7 +209,7 @@ class audio_processor {
         while ($pos + 8 <= $length) {
             $id = substr($data, $pos, 4);
             $size = unpack('V', $data, $pos + 4)[1];
-            if ($id === 'fmt ' && $pos + 16 <= $length) {
+            if ($id === 'fmt ' && $pos + 20 <= $length) {
                 $byterate = unpack('V', $data, $pos + 16)[1];
             } else if ($id === 'data') {
                 $datasize = min($size, $length - $pos - 8);
@@ -256,7 +268,8 @@ class audio_processor {
             if ($id === null || $length === null) {
                 return null;
             }
-            $value = substr($data, $cursor + $idwidth + $lengthwidth, $length);
+            // Numbers have up to 8 bytes. A prepared file can announce megabytes.
+            $value = $length <= 8 ? substr($data, $cursor + $idwidth + $lengthwidth, $length) : '';
             if ($id === 0x2AD7B1) {
                 $scale = self::read_uint_be($value);
             } else if ($id === 0x4489) {

@@ -183,12 +183,24 @@ class behat_assignfeedback_quickclip extends behat_base {
     /**
      * Lets every further request of the page fail.
      *
+     * The automatic saving of the text editor goes on, because Moodle never notices when it fails, and the step after it would
+     * wait for its end.
+     *
      * @Given the connection is lost beside the QuickClip drawer
      */
     public function the_connection_is_lost(): void {
-        $this->execute_script("window.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
-            XMLHttpRequest.prototype.send = function() {
-                setTimeout(() => this.dispatchEvent(new ProgressEvent('error')));
+        // Moodle 5.3 asks with fetch(), earlier versions with XMLHttpRequest.
+        $this->execute_script("const autosave = (...parts) => parts.some((part) => String(part).includes('tiny_autosave'));
+            const {fetch} = window;
+            window.fetch = (url, options) => autosave(url, options?.body)
+                ? fetch.call(window, url, options) : Promise.reject(new TypeError('Failed to fetch'));
+            const {send} = XMLHttpRequest.prototype;
+            XMLHttpRequest.prototype.send = function(body) {
+                if (autosave(body)) {
+                    send.call(this, body);
+                } else {
+                    setTimeout(() => this.dispatchEvent(new ProgressEvent('error')));
+                }
             };");
     }
 
@@ -262,5 +274,43 @@ class behat_assignfeedback_quickclip extends behat_base {
             }
             return true;
         }, [], self::get_reduced_timeout());
+    }
+
+    /**
+     * Presses a button twice, as fast as somebody who is used to double clicks.
+     *
+     * @When /^I double click the "(?P<name_string>(?:[^"]|\\")*)" button of the QuickClip (?P<place_string>drawer|dialogue)$/
+     * @param string $name Text or title of the button.
+     * @param string $place drawer or dialogue.
+     * @return void
+     */
+    public function i_double_click_the_button_of_quickclip(string $name, string $place): void {
+        $area = $place === 'drawer' ? '[data-region="qclip-drawer"]' : '.modal.show';
+        $button = $this->get_selected_node('button', $name);
+        $xpath = json_encode($button->getXpath());
+        $this->execute_script(
+            "const button = document.evaluate($xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;"
+            . "if (button.closest('$area')) {"
+            . "[1, 2].forEach((detail) => button.dispatchEvent("
+            . "new MouseEvent('click', {bubbles: true, cancelable: true, detail})));"
+            . "}"
+        );
+        $this->wait_for_pending_js();
+    }
+
+    /**
+     * Counts the snippets that the drawer shows at the moment.
+     *
+     * @Then the QuickClip library should show :count snippet(s)
+     * @param int $count Number of snippets.
+     * @return void
+     */
+    public function the_quickclip_library_should_show(int $count): void {
+        $shown = (int)$this->evaluate_script(
+            "return document.querySelectorAll('[data-region=\"snippet-list\"] .qclip-snippet:not([hidden])').length"
+        );
+        if ($shown !== $count) {
+            throw new ExpectationException("The library shows $shown snippets instead of $count.", $this->getSession());
+        }
     }
 }

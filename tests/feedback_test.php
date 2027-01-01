@@ -277,4 +277,189 @@ final class feedback_test extends \advanced_testcase {
             'assignfeedbackquickclip_clips_filemanager',
         ], array_keys($params));
     }
+
+    /**
+     * Stores a file as voice note of a grade, or puts it into a new draft area of the current user.
+     *
+     * @param string $content Content of the recording.
+     * @param int $gradeid Grade, 0 for a draft area.
+     * @param string $name File name.
+     * @return int Item id of the area.
+     */
+    protected function add_note(string $content, int $gradeid = 0, string $name = 'note.wav'): int {
+        global $USER;
+
+        $itemid = $gradeid ?: file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => $gradeid ? $this->assign->get_context()->id : \context_user::instance($USER->id)->id,
+            'component' => $gradeid ? 'assignfeedback_quickclip' : 'user',
+            'filearea' => $gradeid ? 'quickclip_audio' : 'draft',
+            'itemid' => $itemid,
+            'filepath' => '/',
+            'filename' => $name,
+        ], $content);
+        return $itemid;
+    }
+
+    /**
+     * Names of the voice notes of a grade.
+     *
+     * @param int $gradeid Grade.
+     * @return string[]
+     */
+    protected function notes(int $gradeid): array {
+        $files = get_file_storage()->get_area_files(
+            $this->assign->get_context()->id,
+            'assignfeedback_quickclip',
+            'quickclip_audio',
+            $gradeid,
+            'filename',
+            false
+        );
+        return array_values(array_map(static fn($file) => $file->get_filename(), $files));
+    }
+
+    /**
+     * A shorter limit of the site counts for new recordings. Correcting a typing error does not remove an older one.
+     *
+     * @return void
+     */
+    public function test_shorter_limit_keeps_saved_note(): void {
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+        set_config('maxduration', 30, 'assignfeedback_quickclip');
+        $data = $this->form_data([]);
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(20));
+        $this->plugin->save($grade, $data);
+        $this->assertSame(['note.wav'], $this->notes((int)$grade->id));
+
+        set_config('maxduration', 10, 'assignfeedback_quickclip');
+        $draftid = 0;
+        file_prepare_draft_area(
+            $draftid,
+            $this->assign->get_context()->id,
+            'assignfeedback_quickclip',
+            'quickclip_audio',
+            $grade->id
+        );
+        $data = $this->form_data([]);
+        $data->assignfeedbackquickclip_editor['text'] = '<p>Check the base case first.</p>';
+        $data->assignfeedbackquickclip_audio_filemanager = $draftid;
+        $this->plugin->save($grade, $data);
+        $this->assertSame(['note.wav'], $this->notes((int)$grade->id));
+        $this->assertSame(20, (int)$this->plugin->get_feedback((int)$grade->id)->audioduration);
+
+        // A new recording of the same length is refused.
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(21), 0, 'second.wav');
+        $this->plugin->save($grade, $data);
+        $this->assertSame([], $this->notes((int)$grade->id));
+        $this->assertSame(0, (int)$this->plugin->get_feedback((int)$grade->id)->audioduration);
+    }
+
+    /**
+     * An automatic transcript that nobody has checked goes with its recording.
+     *
+     * @return void
+     */
+    public function test_replaced_note_drops_automatic_transcript(): void {
+        global $DB;
+
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+        $data = $this->form_data([]);
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(5));
+        $data->assignfeedbackquickclip_transcript = '';
+        $this->plugin->save($grade, $data);
+        $draft = ['transcript' => 'Great work.', 'transcriptdraft' => 1];
+        $id = $this->plugin->get_feedback((int)$grade->id)->id;
+        $DB->update_record('assignfeedback_quickclip_grade', ['id' => $id] + $draft);
+
+        // The form still holds the text about the first recording.
+        $this->plugin = $this->assign->get_feedback_plugin_by_type('quickclip');
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(6), 0, 'new.wav');
+        $data->assignfeedbackquickclip_transcript = $draft['transcript'];
+        $this->plugin->save($grade, $data);
+        $feedback = $DB->get_record('assignfeedback_quickclip_grade', ['id' => $id]);
+        $this->assertSame('', (string)$feedback->transcript);
+        $this->assertSame(0, (int)$feedback->transcriptdraft);
+
+        // A text the grader has written for the new recording is kept.
+        $DB->update_record('assignfeedback_quickclip_grade', ['id' => $id] + $draft);
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(7), 0, 'newer.wav');
+        $data->assignfeedbackquickclip_transcript = 'Please look at p<0.05 again.';
+        $this->plugin->save($grade, $data);
+        $this->assertSame(
+            'Please look at p<0.05 again.',
+            $DB->get_field('assignfeedback_quickclip_grade', 'transcript', ['id' => $id])
+        );
+    }
+
+    /**
+     * Personal snippets of a deleted person and those of a deleted course category do not stay behind.
+     *
+     * @return void
+     */
+    public function test_delete_snippets_without_owner(): void {
+        global $DB;
+
+        $this->setAdminUser();
+        $dg = $this->getDataGenerator();
+        $generator = $dg->get_plugin_generator('assignfeedback_quickclip');
+        $category = $dg->create_category();
+        $leaver = $dg->create_user();
+        $gone = [\context_coursecat::instance($category->id), \context_user::instance($leaver->id)];
+        foreach ($gone as $context) {
+            $generator->create_snippet(['contextid' => $context->id]);
+        }
+        $kept = $generator->create_snippet(['contextid' => \context_user::instance($this->teacher->id)->id]);
+        $category->delete_full(false);
+        delete_user($leaver);
+        // Moodle removes the context of a deleted person with a nightly task.
+        \context_helper::cleanup_instances();
+
+        delete_course($this->assign->get_course(), false);
+        $this->assertSame([(int)$kept->id], array_map('intval', $DB->get_fieldset('assignfeedback_quickclip_bank', 'id')));
+    }
+
+    /**
+     * The limits of the course and of the site also count when the page of the grader does not check them.
+     *
+     * @return void
+     */
+    public function test_limits_on_save(): void {
+        global $DB, $USER;
+
+        set_config('maxclips', 2, 'assignfeedback_quickclip');
+        $DB->set_field('course', 'maxbytes', 100 * 1024, ['id' => $this->assign->get_course()->id]);
+        $this->assign = new \assign($this->assign->get_context(), null, null);
+        $this->plugin = $this->assign->get_feedback_plugin_by_type('quickclip');
+        $grade = $this->assign->get_user_grade((int)$this->student->id, true);
+
+        $clips = file_get_unused_draft_itemid();
+        foreach (['a.png' => 10, 'b.png' => 200 * 1024, 'c.png' => 10, 'd.png' => 10] as $name => $size) {
+            get_file_storage()->create_file_from_string([
+                'contextid' => \context_user::instance($USER->id)->id,
+                'component' => 'user',
+                'filearea' => 'draft',
+                'itemid' => $clips,
+                'filepath' => '/',
+                'filename' => $name,
+            ], str_repeat($name[0], $size));
+        }
+        $data = $this->form_data([]);
+        $data->assignfeedbackquickclip_audio_filemanager = $this->add_note(self::wav(10));
+        $data->assignfeedbackquickclip_clips_filemanager = $clips;
+        $this->plugin->save($grade, $data);
+
+        $this->assertSame([], $this->notes((int)$grade->id));
+        $files = get_file_storage()->get_area_files(
+            $this->assign->get_context()->id,
+            'assignfeedback_quickclip',
+            'quickclip_clips',
+            $grade->id,
+            'filename',
+            false
+        );
+        $names = array_map(static fn($file) => $file->get_filename(), $files);
+        $this->assertCount(2, $names);
+        $this->assertNotContains('b.png', $names);
+    }
 }

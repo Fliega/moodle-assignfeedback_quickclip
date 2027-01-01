@@ -513,6 +513,21 @@ class snippet_manager {
     }
 
     /**
+     * Prepares a title for display, with filters applied. A "<" that starts no tag, such as in "p<0.05", stays.
+     *
+     * @param string $title Stored title.
+     * @param context|null $context Context for the filters.
+     * @return string Plain text, to be escaped on output.
+     */
+    public static function format_title(string $title, ?context $context = null): string {
+        // The function format_string() cuts everything after such a sign.
+        $sign = "\u{E000}";
+        $title = preg_replace('~<(?![a-z/!?])~i', $sign, str_replace($sign, '', $title));
+        $options = ['escape' => false] + ($context ? ['context' => $context] : []);
+        return str_replace($sign, '<', format_string($title, true, $options));
+    }
+
+    /**
      * Validates and normalises the editable fields of a snippet.
      *
      * @param stdClass $data Submitted fields.
@@ -854,7 +869,7 @@ class snippet_manager {
     }
 
     /**
-     * Removes the snippets of assignments and courses that no longer exist.
+     * Removes the snippets of assignments, courses, course categories and people that no longer exist.
      *
      * @return void
      */
@@ -864,8 +879,8 @@ class snippet_manager {
         $sql = "SELECT b.id, b.contextid
                   FROM {" . self::TABLE . "} b
              LEFT JOIN {context} ctx ON ctx.id = b.contextid
-                 WHERE ctx.id IS NULL AND b.scope IN (:assign, :course)";
-        $orphans = $DB->get_records_sql_menu($sql, ['assign' => self::SCOPE_ASSIGN, 'course' => self::SCOPE_COURSE]);
+                 WHERE ctx.id IS NULL";
+        $orphans = $DB->get_records_sql_menu($sql);
         foreach (array_chunk(array_keys($orphans), 1000) as $ids) {
             $DB->delete_records_list(self::USAGE_TABLE, 'snippetid', $ids);
             $DB->delete_records_list(self::TABLE, 'id', $ids);

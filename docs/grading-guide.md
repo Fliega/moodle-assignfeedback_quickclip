@@ -79,4 +79,4 @@ the assignment page. Expanding it shows the feedback card: categories, the note,
 1.25× and 1.5× speed and a collapsible transcript, and screen clips that open enlarged.
 
 With a marking workflow, nothing is shown until the feedback is released, and voice notes and screen clips cannot be
-downloaded before that either. The Moodle App shows the note, the transcript, the voice note and the screen clips.
+downloaded before that either. The same is true while the mark of the student is hidden in the gradebook. The Moodle App shows the note, the transcript, the voice note and the screen clips.
